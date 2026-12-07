@@ -182,7 +182,7 @@ export function ImportExcelModal({ open, setOpen, config, onImported }: ImportEx
 
         const importResults: ImportRowResult[] = []
         let successCount = importResults.filter((result) => result.success).length
-        let failedResults = importResults.filter((result) => !result.success)
+        const failedResults = importResults.filter((result) => !result.success)
         try {
             const data = await config.createRecord(file)
             const success = Boolean(data?.success)

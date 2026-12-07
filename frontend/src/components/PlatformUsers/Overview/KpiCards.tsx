@@ -1,9 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Building2, Users, UserCheck } from 'lucide-react'
 
-/* Structure only — values will be populated from the dashboard API. */
+type Props = { totalTenants?: number | null; activeTenants?: number | null; platformUsers?: number | null; loading?: boolean }
 
-const KpiCards = () => {
+const KpiCards = ({ totalTenants = null, activeTenants = null, platformUsers = null, loading }: Props) => {
+    const fmt = (v: number | null) => loading ? '...' : (v ?? '--')
     return (
         <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 w-full'>
             <Card>
@@ -12,7 +13,7 @@ const KpiCards = () => {
                     <Building2 className='text-muted-foreground h-5 w-5' />
                 </CardHeader>
                 <CardContent className='flex items-end gap-3'>
-                    <span className='text-3xl font-semibold tracking-tight'>--</span>
+                    <span className='text-3xl font-semibold tracking-tight'>{fmt(totalTenants)}</span>
                 </CardContent>
             </Card>
 
@@ -22,7 +23,7 @@ const KpiCards = () => {
                     <UserCheck className='text-muted-foreground h-5 w-5' />
                 </CardHeader>
                 <CardContent className='flex items-end gap-3'>
-                    <span className='text-3xl font-semibold tracking-tight'>--</span>
+                    <span className='text-3xl font-semibold tracking-tight'>{fmt(activeTenants)}</span>
                 </CardContent>
             </Card>
 
@@ -32,7 +33,7 @@ const KpiCards = () => {
                     <Users className='text-muted-foreground h-5 w-5' />
                 </CardHeader>
                 <CardContent className='flex items-end gap-3'>
-                    <span className='text-3xl font-semibold tracking-tight'>--</span>
+                    <span className='text-3xl font-semibold tracking-tight'>{fmt(platformUsers)}</span>
                 </CardContent>
             </Card>
         </div>

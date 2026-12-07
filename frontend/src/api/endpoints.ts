@@ -405,6 +405,26 @@ export const getServiceCategoryList = async () => {
     return await response.data;
 }
 
+export const getServiceCategoryById = async (serviceCategoryId: number) => {
+    const response = await api.get(`/api/tenant/service/category/get/${serviceCategoryId}`)
+    return await response.data;
+}
+
+export const updateServiceCategory = async (payload: object, serviceCategoryId: number) => {
+    const response = await api.put(`/api/tenant/service/category/${serviceCategoryId}/update`, payload)
+    return await response.data;
+}
+
+export const deactivateServiceCategory = async (serviceCategoryId: number) => {
+    const response = await api.patch(`/api/tenant/service/category/${serviceCategoryId}/deactivate`)
+    return await response.data;
+}
+
+export const activateServiceCategory = async (serviceCategoryId: number) => {
+    const response = await api.patch(`/api/tenant/service/category/${serviceCategoryId}/activate`)
+    return await response.data;
+}
+
 
 //Service Type management
 export const createServiceType = async (payload: object) => {
@@ -417,6 +437,31 @@ export const getServiceTypeList = async (skip: number, take: number) => {
     return await response.data;
 }
 
+export const getServiceTypeById = async (serviceTypeId: number) => {
+    const response = await api.get(`/api/tenant/service/type/get/${serviceTypeId}`)
+    return await response.data;
+}
+
+export const updateServiceType = async (payload: object, serviceTypeId: number) => {
+    const response = await api.put(`/api/tenant/service/type/${serviceTypeId}/update`, payload)
+    return await response.data;
+}
+
+export const deactivateServiceType = async (serviceTypeId: number) => {
+    const response = await api.patch(`/api/tenant/service/type/${serviceTypeId}/deactivate`)
+    return await response.data;
+}
+
+export const activateServiceType = async (serviceTypeId: number) => {
+    const response = await api.patch(`/api/tenant/service/type/${serviceTypeId}/activate`)
+    return await response.data;
+}
+
+export const getServiceTypesByCategory = async (categoryId: number) => {
+    const response = await api.get(`/api/tenant/service/category/type/get/${categoryId}`)
+    return await response.data;
+}
+
 
 //Repair Order management
 export const createRepairOrder = async (payload: object) => {
@@ -426,6 +471,26 @@ export const createRepairOrder = async (payload: object) => {
 
 export const getRepairOrderList = async () => {
     const response = await api.get(`/api/tenant/repairorder/get/all`)
+    return await response.data;
+}
+
+export const getRepairOrderById = async (repairOrderId: number) => {
+    const response = await api.get(`/api/tenant/repairorder/get/${repairOrderId}`)
+    return await response.data;
+}
+
+export const updateRepairOrder = async (payload: object, repairOrderId: number) => {
+    const response = await api.put(`/api/tenant/repairorder/${repairOrderId}/update`, payload)
+    return await response.data;
+}
+
+export const deactivateRepairOrder = async (repairOrderId: number) => {
+    const response = await api.patch(`/api/tenant/repairorder/${repairOrderId}/deactivate`)
+    return await response.data;
+}
+
+export const activateRepairOrder = async (repairOrderId: number) => {
+    const response = await api.patch(`/api/tenant/repairorder/${repairOrderId}/activate`)
     return await response.data;
 }
 
@@ -710,6 +775,11 @@ export const getJobCardById = async (jobCardId: number) => {
 
 export const updateJobCard = async (payload: object, jobCardId: number) => {
     const response = await api.put(`/api/tenant/jobcard/${jobCardId}/update`, payload)
+    return await response.data;
+}
+
+export const closeJobCard = async (jobCardId: number) => {
+    const response = await api.patch(`/api/tenant/jobcard/${jobCardId}/close`)
     return await response.data;
 }
 
