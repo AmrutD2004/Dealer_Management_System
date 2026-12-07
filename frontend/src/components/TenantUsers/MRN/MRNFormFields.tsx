@@ -88,7 +88,7 @@ function MRNFormFields({ formData, setFormData, stores, bins, parts }: MRNFormFi
         updatePart(index, {
             branchPartId: value,
             binId: defaultBin,
-            taxRate : selectedPart?.part?.taxRate !=null ? String(selectedPart?.part?.taxRate) : "",
+            taxRate: selectedPart?.part?.taxRate != null ? String(selectedPart?.part?.taxRate) : "",
             rate: selectedPart?.latestLandedCost != null
                 ? String(selectedPart.latestLandedCost)
                 : "",
@@ -130,7 +130,7 @@ function MRNFormFields({ formData, setFormData, stores, bins, parts }: MRNFormFi
                                 value={formData.storeId || null}
                                 onValueChange={(value) => setFormData((prev) => ({ ...prev, storeId: value ?? "" }))}
                                 required
-                               
+
                             >
                                 <SelectTrigger className="h-7 w-full rounded-none px-2 text-xs">
                                     <SelectValue placeholder="Select store" />
@@ -148,7 +148,7 @@ function MRNFormFields({ formData, setFormData, stores, bins, parts }: MRNFormFi
                     <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
                         <FieldLabel className="text-xs font-medium">MRN Date <span className="text-red-500">*</span></FieldLabel>
                         <div className="min-w-0">
-                            <Input name="mrnDate" type="date" required  value={formData.mrnDate} onChange={handleChange} className="h-7 rounded-none px-2 text-xs" />
+                            <Input name="mrnDate" type="date" required value={formData.mrnDate} onChange={handleChange} className="h-7 rounded-none px-2 text-xs" />
                         </div>
                     </div>
                     <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
@@ -159,7 +159,7 @@ function MRNFormFields({ formData, setFormData, stores, bins, parts }: MRNFormFi
                                 value={formData.mrnType || null}
                                 onValueChange={(value) => setFormData((prev) => ({ ...prev, mrnType: (value ?? "") as mrnFormType["mrnType"] }))}
                                 required
-                                
+
                             >
                                 <SelectTrigger className="h-7 w-full rounded-none px-2 text-xs">
                                     <SelectValue placeholder="Select MRN type" />
@@ -294,6 +294,7 @@ function MRNFormFields({ formData, setFormData, stores, bins, parts }: MRNFormFi
                                 <TableHead className="w-20 text-xs">Discount</TableHead>
                                 <TableHead className="w-20 text-xs">Tax %</TableHead>
                                 <TableHead className="w-20 text-xs">Tax Amount</TableHead>
+                                <TableHead className="w-20 text-xs text-center">Stock In</TableHead>
                                 <TableHead className="w-20 text-xs">Total</TableHead>
                                 <TableHead className="w-10 text-xs" />
                             </TableRow>
@@ -310,64 +311,65 @@ function MRNFormFields({ formData, setFormData, stores, bins, parts }: MRNFormFi
                                         <TableCell>
                                             <Popover open={openPartRow === index} onOpenChange={
                                                 (open) => {
-                                                    setOpenPartRow(open ? index : null)}} >
-                                <PopoverTrigger disabled={!formData.storeId}>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        role="combobox"
-                                        disabled={!formData.storeId}
-                                        className="h-7 w-full justify-between rounded-none px-2 text-xs font-normal"
-                                    >
-                                        {selectedPart
-                                            ? `${selectedPart.part?.partNo ?? "Part"}`
-                                            : "Select Part"}
+                                                    setOpenPartRow(open ? index : null)
+                                                }} >
+                                                <PopoverTrigger disabled={!formData.storeId}>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        role="combobox"
+                                                        disabled={!formData.storeId}
+                                                        className="h-7 w-full justify-between rounded-none px-2 text-xs font-normal"
+                                                    >
+                                                        {selectedPart
+                                                            ? `${selectedPart.part?.partNo ?? "Part"}`
+                                                            : "Select Part"}
 
-                                        <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
-                                    </Button>
-                                </PopoverTrigger>
+                                                        <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
+                                                    </Button>
+                                                </PopoverTrigger>
 
-                                <PopoverContent
-                                    align="center"
-                                    className="p-0 "
-                                    
-                                >
-                                    <Command shouldFilter={false}>
-                                        <CommandInput
-                                            placeholder="Enter Part No..."
-                                            value={searchPartByRow[index] ?? ""}
-                                            onValueChange={(value) => setSearchPartByRow((prev) => ({ ...prev, [index]: value }))}
-                                            className="h-8 text-xs"
-                                        />
+                                                <PopoverContent
+                                                    align="center"
+                                                    className="p-0 "
 
-                                        <CommandList>
-                                            {searchedParts.length === 0 ? (
-                                                <CommandEmpty className="py-3 text-xs">
-                                                    No parts found.
-                                                </CommandEmpty>
-                                            ) : (
-                                                <CommandGroup>
-                                                    {searchedParts.map((c) => (
-                                                        <CommandItem
-                                                            key={c.id}
-                                                            value={String(c.id)}
-                                                            onSelect={() => {
-                                                                handlePartChange(index, String(c.id), c)
-                                                                setSelectedPartByRow((prev) => ({ ...prev, [index]: c }))
-                                                                setOpenPartRow(null)
-                                                                setSearchPartByRow((prev) => ({ ...prev, [index]: "" }))
-                                                            }}
-                                                            className="text-xs"
-                                                        >
-                                                            {c.part?.partNo}
-                                                        </CommandItem>
-                                                    ))}
-                                                </CommandGroup>
-                                            )}
-                                        </CommandList>
-                                    </Command>
-                                </PopoverContent>
-                            </Popover>
+                                                >
+                                                    <Command shouldFilter={false}>
+                                                        <CommandInput
+                                                            placeholder="Enter Part No..."
+                                                            value={searchPartByRow[index] ?? ""}
+                                                            onValueChange={(value) => setSearchPartByRow((prev) => ({ ...prev, [index]: value }))}
+                                                            className="h-8 text-xs"
+                                                        />
+
+                                                        <CommandList>
+                                                            {searchedParts.length === 0 ? (
+                                                                <CommandEmpty className="py-3 text-xs">
+                                                                    No parts found.
+                                                                </CommandEmpty>
+                                                            ) : (
+                                                                <CommandGroup>
+                                                                    {searchedParts.map((c) => (
+                                                                        <CommandItem
+                                                                            key={c.id}
+                                                                            value={String(c.id)}
+                                                                            onSelect={() => {
+                                                                                handlePartChange(index, String(c.id), c)
+                                                                                setSelectedPartByRow((prev) => ({ ...prev, [index]: c }))
+                                                                                setOpenPartRow(null)
+                                                                                setSearchPartByRow((prev) => ({ ...prev, [index]: "" }))
+                                                                            }}
+                                                                            className="text-xs"
+                                                                        >
+                                                                            {c.part?.partNo}
+                                                                        </CommandItem>
+                                                                    ))}
+                                                                </CommandGroup>
+                                                            )}
+                                                        </CommandList>
+                                                    </Command>
+                                                </PopoverContent>
+                                            </Popover>
                                         </TableCell>
                                         <TableCell>
                                             <Select
@@ -401,7 +403,15 @@ function MRNFormFields({ formData, setFormData, stores, bins, parts }: MRNFormFi
                                                 />
                                             </TableCell>
                                         ))}
-                                        <TableCell className="text-xs font-medium">{formatCurrency(calculateLineTotal(part))}</TableCell>
+                                        <TableCell>
+                                            <Input
+                                                name="isRecevied"
+                                                type="checkbox"
+                                                checked={Boolean(part.isRecevied)}
+                                                onChange={(e) => updatePart(index, { isRecevied: e.target.checked })}
+                                                className="h-7 w-full rounded-none px-1 text-xs"
+                                            />
+                                        </TableCell>
                                         <TableCell>
                                             <Button
                                                 type="button"

@@ -91,6 +91,7 @@ export interface mrnPartFormType {
     taxAmount: string
     taxSource?: "rate" | "amount"
     reason: string
+    isRecevied : boolean
 }
 
 export interface mrnFormType {
