@@ -3,8 +3,11 @@ import { Button } from '@/components/ui/button'
 import { ArrowRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import RecentTenantsTable from './RecentTenantsTable'
+import type { tenantType } from '@/Types/tenantCreateType'
 
-const RecentTenants = () => {
+type Props = { tenants?: tenantType[]; loading?: boolean }
+
+const RecentTenants = ({ tenants = [], loading }: Props) => {
     const navigate = useNavigate()
 
     return (
@@ -19,7 +22,7 @@ const RecentTenants = () => {
                 </Button>
             </CardHeader>
             <CardContent>
-                <RecentTenantsTable />
+                <RecentTenantsTable tenants={tenants} loading={loading} />
             </CardContent>
         </Card>
     )

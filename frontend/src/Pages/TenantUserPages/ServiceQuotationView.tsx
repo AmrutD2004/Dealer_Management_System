@@ -1,4 +1,4 @@
-import { getServiceQuotationList } from "@/api/endpoints"
+import { getServiceQuotationById } from "@/api/endpoints"
 import TenantDashboardLayout from "@/components/layout/TenantLayout/DashboardLayout"
 import { ServiceQuotationDetails } from "@/components/TenantUsers/ServiceQuotation/ServiceQuotationDetails"
 import {
@@ -26,20 +26,14 @@ const ServiceQuotationView = () => {
   useEffect(() => {
     let cancelled = false
     const load = async () => {
+      if (!quotationId) return
       setLoading(true)
       setError(null)
       try {
-        const data = await getServiceQuotationList()
+        const data = await getServiceQuotationById(Number(quotationId))
         if (cancelled) return
-        const list: serviceQuotationListType[] = Array.isArray(data)
-          ? data
-          : Array.isArray(data?.data)
-            ? data.data
-            : []
-        const found = list.find(
-          (item) => String(item.id) === String(quotationId)
-        )
-        if (!found) {
+        const found = (data?.data ?? data) as serviceQuotationListType | null
+        if (!found?.id) {
           setError("Service quotation not found")
           return
         }

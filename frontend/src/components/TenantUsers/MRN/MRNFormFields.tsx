@@ -29,18 +29,14 @@ import type { mrnFormType } from "@/Types/mrnType"
 import { ChevronsUpDown, Plus, Trash2 } from "lucide-react"
 import {
     calculateLineTotal,
-    calculateTaxAmount,
-    calculateTaxRate,
     emptyMrnPart,
     formatCurrency,
     MRN_TYPE_OPTIONS,
     PARTY_TYPE_OPTIONS,
     PURCHASE_TYPE_OPTIONS,
-    toNumberInputValue,
 } from "./mrnForm"
 import { useEffect, useState } from "react";
 import { getSearchedBranchPart } from "@/api/endpoints";
-import { toast } from "@/components/ui/toast";
 
 interface MRNFormFieldsProps {
     formData: mrnFormType
@@ -50,11 +46,6 @@ interface MRNFormFieldsProps {
     parts: BranchPartMasterListType[]
     lockIdentity?: boolean
 }
-
-const partLabel = (part: BranchPartMasterListType) =>
-    part.part
-        ? `${part.part.partNo} - ${part.part.partDescription}`
-        : `Part #${part.id}`
 
 function MRNFormFields({ formData, setFormData, stores, bins, parts }: MRNFormFieldsProps) {
     const [openPartRow, setOpenPartRow] = useState<number | null>(null)

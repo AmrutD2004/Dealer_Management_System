@@ -3,7 +3,7 @@ import { Login } from "./Pages/auth/Login"
 import { AuthContextProvider } from "./Contexts/AuthContext"
 import { Toaster } from "./components/ui/toast"
 import AuthProtectedRoute from "./Protecteds/AuthProtectedRoute"
-import Overview from "./Pages/PlatformUserPages/Overview"
+import PlatformDashboard from "./Pages/PlatformUsersPages/Dashboard"
 import PlatformUser from "./Pages/PlatformUserPages/PlatformUser/PlatformUser"
 import { PlatformUserContextProvider } from "./Contexts/PlatformUserContext.tsx/PlatformUserContext"
 import Tenant from "./Pages/PlatformUserPages/PlatformUser/Tenant"
@@ -57,7 +57,7 @@ export function App() {
         <AuthContextProvider>
           <Routes>
             <Route path='/login' element={<Login />} />
-            <Route path="/dashboard" element={<AuthProtectedRoute><Overview /></AuthProtectedRoute>} />
+            <Route path="/dashboard" element={<AuthProtectedRoute><PlatformDashboard /></AuthProtectedRoute>} />
             <Route path='/platform-users' element={<PlatformUserContextProvider><AuthProtectedRoute><PlatformUser /></AuthProtectedRoute></PlatformUserContextProvider>} />
             <Route path='/platform/tenant' element={<PlatformUserContextProvider><AuthProtectedRoute><Tenant /></AuthProtectedRoute></PlatformUserContextProvider>} />
             <Route path='/platform/tenant/create' element={<AuthProtectedRoute><CreateTenant /></AuthProtectedRoute>} />
