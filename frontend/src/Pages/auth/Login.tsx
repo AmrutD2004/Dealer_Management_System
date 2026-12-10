@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
 import { AuthContext } from "@/Contexts/AuthContext";
 import type { LoginType } from "@/Types/platformUserType";
-import { cn, getErrorMessage } from "@/lib/utils";
+import { cn, EMAIL_REGEX, getErrorMessage } from "@/lib/utils";
 import { Loader2, Moon, Sun } from "lucide-react";
 import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -26,6 +26,10 @@ export function Login() {
     })
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!EMAIL_REGEX.test(formData.email)) {
+            toast.add({ type: 'error', description: 'Please enter a valid email address' })
+            return
+        }
         setLoading(true)
         try {
             const payload = {
@@ -88,7 +92,7 @@ export function Login() {
     }
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }))
+        setFormData(prev => ({ ...prev, [name]: name.toLowerCase().includes('email') ? value.toLowerCase() : value }))
     }
     return (
         <div className="flex mx-auto justify-center items-center min-h-screen">
@@ -114,6 +118,10 @@ export function Login() {
                                     type="email"
                                     placeholder="abc@example.com"
                                     required
+                                    pattern={EMAIL_REGEX.source}
+                                    title="Enter a valid email address"
+                                    autoComplete="email"
+                                    autoCapitalize="none"
                                     onChange={handleChange}
                                     value={formData.email}
                                 />

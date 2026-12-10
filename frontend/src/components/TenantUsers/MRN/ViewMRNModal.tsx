@@ -79,38 +79,40 @@ export function ViewMRNModal({ mrn, open, onClose }: ViewMRNModalProps) {
                         <div className="mb-2 bg-muted/40 px-2 py-1">
                             <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground">Parts ({mrn.mrnDetails.length})</h3>
                         </div>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead className="text-xs">Sr No.</TableHead>
-                                    <TableHead className="text-xs">Part</TableHead>
-                                    <TableHead className="text-xs">Branch Part ID</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {mrn.mrnDetails.length === 0 ? (
+                        <div className="w-full overflow-x-auto">
+                            <Table className="min-w-[640px] w-max">
+                                <TableHeader>
                                     <TableRow>
-                                        <TableCell colSpan={3} className="text-center text-xs text-muted-foreground">No parts recorded</TableCell>
+                                        <TableHead className="min-w-[72px] text-xs">Sr No.</TableHead>
+                                        <TableHead className="min-w-[420px] text-xs">Part</TableHead>
+                                        <TableHead className="min-w-[120px] text-xs">Branch Part ID</TableHead>
                                     </TableRow>
-                                ) : (
-                                    mrn.mrnDetails.map((detail, index) => {
-                                        const branchPart = detail.branchPart
-                                        const label = branchPart?.part
-                                            ? `${branchPart.part.partNo} - ${branchPart.part.partDescription}`
-                                            : branchPart?.id != null
-                                                ? `Part #${branchPart.id}`
-                                                : "—"
-                                        return (
-                                            <TableRow key={detail.id ?? index}>
-                                                <TableCell className="text-xs">{index + 1}</TableCell>
-                                                <TableCell className="text-xs">{label}</TableCell>
-                                                <TableCell className="text-xs font-mono">{detail.branchPartId ?? branchPart?.id}</TableCell>
-                                            </TableRow>
-                                        )
-                                    })
-                                )}
-                            </TableBody>
-                        </Table>
+                                </TableHeader>
+                                <TableBody>
+                                    {mrn.mrnDetails.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={3} className="text-center text-xs text-muted-foreground">No parts recorded</TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        mrn.mrnDetails.map((detail, index) => {
+                                            const branchPart = detail.branchPart
+                                            const label = branchPart?.part
+                                                ? `${branchPart.part.partNo} - ${branchPart.part.partDescription}`
+                                                : branchPart?.id != null
+                                                    ? `Part #${branchPart.id}`
+                                                    : "—"
+                                            return (
+                                                <TableRow key={detail.id ?? index}>
+                                                    <TableCell className="text-xs">{index + 1}</TableCell>
+                                                    <TableCell className="whitespace-nowrap text-xs">{label}</TableCell>
+                                                    <TableCell className="whitespace-nowrap text-xs font-mono">{detail.branchPartId ?? branchPart?.id}</TableCell>
+                                                </TableRow>
+                                            )
+                                        })
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </div>
                     </div>
 
                     <div>

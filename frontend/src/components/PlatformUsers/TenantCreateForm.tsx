@@ -12,12 +12,13 @@ import { Textarea } from "@/components/ui/textarea";
 
 import { FieldLabel } from "@/components/ui/field";
 import { Checkbox } from "@/components/ui/checkbox";
+import { StateSelect } from "@/components/ui/state-select";
 import { FormSection } from "./FormSection";
 import { useEffect, useState } from "react";
 import { type userCreateType, type tenantCreateType, type branchCreateType } from "@/Types/tenantCreateType";
 import { getCities, getCountries, getStates, tenantCreation } from "@/api/endpoints";
 import { toast } from "../ui/toast";
-import { cn, getErrorMessage } from "@/lib/utils";
+import { cn, EMAIL_REGEX, getErrorMessage, GST_NUMBER_REGEX, PHONE_REGEX } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 
 type props = {
@@ -102,7 +103,8 @@ export function TenantCreateForm({ onCancel }: props) {
 
   const handleTenantChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    const nextTenant = { ...tenantData, [name]: value }
+    const nextValue = name.toLowerCase().includes('email') ? value.toLowerCase() : value
+    const nextTenant = { ...tenantData, [name]: nextValue }
     setTenantData(nextTenant)
     if (copyTenantAddress && ['address', 'city', 'state', 'country', 'pincode'].includes(name)) {
       syncBranchAddress(nextTenant)
@@ -110,16 +112,47 @@ export function TenantCreateForm({ onCancel }: props) {
   }
   const handleBranchChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setInitialBranchData(prev => ({ ...prev, [name]: value }))
+    setInitialBranchData(prev => ({ ...prev, [name]: name.toLowerCase().includes('email') ? value.toLowerCase() : value }))
   }
   const handleUserChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setInitialUserData(prev => ({ ...prev, [name]: value }))
+    setInitialUserData(prev => ({ ...prev, [name]: name.toLowerCase().includes('email') ? value.toLowerCase() : value }))
   }
 
   const [loading, setLoading] = useState<boolean>(false)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!GST_NUMBER_REGEX.test(tenantData.gstNumber.toUpperCase())) {
+      toast.add({
+        type: 'error',
+        description: 'Please enter a valid GST number (e.g. 27AAECA1234A1Z5)'
+      })
+      return
+    }
+    if (!PHONE_REGEX.test(tenantData.phone)) {
+      toast.add({ type: 'error', description: 'Please enter a valid 10-digit tenant phone number' })
+      return
+    }
+    if (!PHONE_REGEX.test(initialBranchData.phone)) {
+      toast.add({ type: 'error', description: 'Please enter a valid 10-digit branch phone number' })
+      return
+    }
+    if (!PHONE_REGEX.test(initialUserData.mobileNo)) {
+      toast.add({ type: 'error', description: 'Please enter a valid 10-digit mobile number' })
+      return
+    }
+    if (!EMAIL_REGEX.test(tenantData.email)) {
+      toast.add({ type: 'error', description: 'Please enter a valid tenant email address' })
+      return
+    }
+    if (!EMAIL_REGEX.test(initialBranchData.email)) {
+      toast.add({ type: 'error', description: 'Please enter a valid branch email address' })
+      return
+    }
+    if (!EMAIL_REGEX.test(initialUserData.email)) {
+      toast.add({ type: 'error', description: 'Please enter a valid user email address' })
+      return
+    }
     setLoading(true)
     try {
       const formData = {
@@ -228,14 +261,14 @@ export function TenantCreateForm({ onCancel }: props) {
         <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
           <FieldLabel className="text-xs font-medium">Email <span className="text-red-500">*</span></FieldLabel>
           <div className="min-w-0">
-            <Input name="email" value={tenantData.email} type="email" required placeholder="admin@company.com" onChange={handleTenantChange} className="h-7 rounded-none px-2 text-xs" />
+            <Input name="email" value={tenantData.email} type="email" required placeholder="admin@company.com" pattern={EMAIL_REGEX.source} title="Enter a valid email address" autoComplete="email" autoCapitalize="none" onChange={handleTenantChange} className="h-7 rounded-none px-2 text-xs" />
           </div>
         </div>
 
         <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
           <FieldLabel className="text-xs font-medium">Phone <span className="text-red-500">*</span></FieldLabel>
           <div className="min-w-0">
-            <Input name="phone" value={tenantData.phone} required placeholder="98765 43210" onChange={handleTenantChange} className="h-7 rounded-none px-2 text-xs" />
+            <Input name="phone" value={tenantData.phone} required placeholder="9876543210" type="tel" inputMode="numeric" maxLength={10} pattern={PHONE_REGEX.source} title="Enter a valid 10-digit mobile number" onChange={handleTenantChange} className="h-7 rounded-none px-2 text-xs" />
           </div>
         </div>
 
@@ -243,7 +276,10 @@ export function TenantCreateForm({ onCancel }: props) {
           <FieldLabel className="text-xs font-medium">GST Number <span className="text-red-500">*</span></FieldLabel>
           <div className="min-w-0">
             <Input className="h-7 rounded-none px-2 text-xs uppercase" name="gstNumber" value={tenantData.gstNumber}
-              required placeholder="27AAECA1234A1Z5" onChange={handleTenantChange} />
+              required placeholder="27AAECA1234A1Z5"
+              maxLength={15} pattern={GST_NUMBER_REGEX.source}
+              title="Enter a valid 15-character GST number (e.g. 27AAECA1234A1Z5)"
+              onChange={(e) => setTenantData(prev => ({ ...prev, gstNumber: e.target.value.toUpperCase() }))} />
           </div>
         </div>
 
@@ -412,7 +448,7 @@ export function TenantCreateForm({ onCancel }: props) {
         <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
           <FieldLabel className="text-xs font-medium">Email <span className="text-red-500">*</span></FieldLabel>
           <div className="min-w-0">
-            <Input name="email" value={initialBranchData.email} type="email" required placeholder="branch@company.com" onChange={handleBranchChange} className="h-7 rounded-none px-2 text-xs" />
+            <Input name="email" value={initialBranchData.email} type="email" required placeholder="branch@company.com" pattern={EMAIL_REGEX.source} title="Enter a valid email address" autoComplete="email" autoCapitalize="none" onChange={handleBranchChange} className="h-7 rounded-none px-2 text-xs" />
           </div>
         </div>
 
@@ -447,7 +483,7 @@ export function TenantCreateForm({ onCancel }: props) {
         <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
           <FieldLabel className="text-xs font-medium">State <span className="text-red-500">*</span></FieldLabel>
           <div className="min-w-0">
-            <Input name="state" value={initialBranchData.state} required placeholder="Maharashtra" onChange={handleBranchChange} className="h-7 rounded-none px-2 text-xs" />
+            <StateSelect name="state" value={initialBranchData.state} country={initialBranchData.country} required onChange={(name, value) => setInitialBranchData(prev => ({ ...prev, [name]: value }))} />
           </div>
         </div>
 
@@ -477,7 +513,7 @@ export function TenantCreateForm({ onCancel }: props) {
         <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
           <FieldLabel className="text-xs font-medium">Phone <span className="text-red-500">*</span></FieldLabel>
           <div className="min-w-0">
-            <Input name="phone" value={initialBranchData.phone} required placeholder="98765 43210" onChange={handleBranchChange} className="h-7 rounded-none px-2 text-xs" />
+            <Input name="phone" value={initialBranchData.phone} required placeholder="9876543210" type="tel" inputMode="numeric" maxLength={10} pattern={PHONE_REGEX.source} title="Enter a valid 10-digit mobile number" onChange={handleBranchChange} className="h-7 rounded-none px-2 text-xs" />
           </div>
         </div>
 
@@ -516,14 +552,14 @@ export function TenantCreateForm({ onCancel }: props) {
         <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
           <FieldLabel className="text-xs font-medium">Email <span className="text-red-500">*</span></FieldLabel>
           <div className="min-w-0">
-            <Input name="email" value={initialUserData.email} type="email" required placeholder="admin@company.com" onChange={handleUserChange} className="h-7 rounded-none px-2 text-xs" />
+            <Input name="email" value={initialUserData.email} type="email" required placeholder="admin@company.com" pattern={EMAIL_REGEX.source} title="Enter a valid email address" autoComplete="email" autoCapitalize="none" onChange={handleUserChange} className="h-7 rounded-none px-2 text-xs" />
           </div>
         </div>
 
         <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
           <FieldLabel className="text-xs font-medium">Mobile No <span className="text-red-500">*</span></FieldLabel>
           <div className="min-w-0">
-            <Input name="mobileNo" value={initialUserData.mobileNo} required placeholder="98765 43210" onChange={handleUserChange} className="h-7 rounded-none px-2 text-xs" />
+            <Input name="mobileNo" value={initialUserData.mobileNo} required placeholder="9876543210" type="tel" inputMode="numeric" maxLength={10} pattern={PHONE_REGEX.source} title="Enter a valid 10-digit mobile number" onChange={handleUserChange} className="h-7 rounded-none px-2 text-xs" />
           </div>
         </div>
 
