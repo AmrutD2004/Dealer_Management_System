@@ -52,7 +52,7 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { cn, getErrorMessage } from "@/lib/utils"
+import { cn, getErrorMessage, getUserInitials } from "@/lib/utils"
 import { useContext, useLayoutEffect, useRef, useState } from "react"
 import { AuthContext } from "@/Contexts/AuthContext"
 import { toast } from "@/components/ui/toast"
@@ -980,9 +980,9 @@ export function AppSidebar() {
               />
             }
           >
-            <Avatar className="h-8 w-8 shrink-0">
-              <AvatarFallback className="text-sidebar-ring-foreground bg-sidebar-ring text-xs font-bold">
-                {userInfo?.email?.split("@")[0]?.slice(0, 2).toUpperCase()}
+            <Avatar className="h-9 w-9 shrink-0">
+              <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">
+                {getUserInitials(userInfo)}
               </AvatarFallback>
             </Avatar>
 

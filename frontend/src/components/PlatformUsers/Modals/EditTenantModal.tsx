@@ -1,5 +1,5 @@
 import type { tenantUpdateType, tenantPlanType, tenantSubscriptionStatusType, tenantDetailType } from '@/Types/tenantCreateType'
-import { getErrorMessage } from "@/lib/utils"
+import { EMAIL_REGEX, getErrorMessage, GST_NUMBER_REGEX, PHONE_REGEX } from "@/lib/utils"
 import React, { useContext, useEffect, useState } from 'react'
 import {
   Dialog,
@@ -13,6 +13,7 @@ import { FieldLabel } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { StateSelect } from '@/components/ui/state-select'
 import { toast } from '@/components/ui/toast'
 import { editTenant } from '@/api/endpoints'
 import { PlatformUserContext } from '@/Contexts/PlatformUserContext.tsx/PlatformUserContext'
@@ -64,7 +65,7 @@ const EditTenantModal = ({ tenant, open, onClose }: props) => {
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement| HTMLTextAreaElement>) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }))
+        setFormData(prev => ({ ...prev, [name]: name.toLowerCase().includes('email') ? value.toLowerCase() : value }))
     }
 
     const handleSelectChange = (name: string, value: string | null) => {
@@ -73,6 +74,10 @@ const EditTenantModal = ({ tenant, open, onClose }: props) => {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!EMAIL_REGEX.test(formData.tenant_email)) {
+            toast.add({ type: 'error', description: 'Please enter a valid email address' })
+            return
+        }
         setLoading(true)
         try {
             const tenantId = selectedTenant?.id
@@ -80,6 +85,22 @@ const EditTenantModal = ({ tenant, open, onClose }: props) => {
                 toast.add({
                     type: 'error',
                     description: 'Tenant ID not found'
+                })
+                setLoading(false)
+                return
+            }
+            if (!GST_NUMBER_REGEX.test(formData.tenant_gst_number.toUpperCase())) {
+                toast.add({
+                    type: 'error',
+                    description: 'Please enter a valid GST number (e.g. 29ABCDE1234F1Z5)'
+                })
+                setLoading(false)
+                return
+            }
+            if (!PHONE_REGEX.test(formData.tenant_phone)) {
+                toast.add({
+                    type: 'error',
+                    description: 'Please enter a valid 10-digit phone number'
                 })
                 setLoading(false)
                 return
@@ -180,6 +201,10 @@ const EditTenantModal = ({ tenant, open, onClose }: props) => {
                     type='email'
                     placeholder="contact@acme.com"
                     required
+                    pattern={EMAIL_REGEX.source}
+                    title="Enter a valid email address"
+                    autoComplete="email"
+                    autoCapitalize="none"
                     onChange={handleChange}
                     value={formData.tenant_email}
                     className="h-7 rounded-none px-2 text-xs"
@@ -190,8 +215,11 @@ const EditTenantModal = ({ tenant, open, onClose }: props) => {
                   <Input
                     name='tenant_phone'
                     type='tel'
-                    placeholder="+91 98765 xxxxx"
+                    placeholder="9876543210"
                     required
+                    inputMode="numeric"
+                    maxLength={10} pattern={PHONE_REGEX.source}
+                    title="Enter a valid 10-digit mobile number"
                     onChange={handleChange}
                     value={formData.tenant_phone}
                     className="h-7 rounded-none px-2 text-xs"
@@ -204,9 +232,11 @@ const EditTenantModal = ({ tenant, open, onClose }: props) => {
                     type='text'
                     placeholder="29ABCDE1234F1Z5"
                     required
-                    onChange={handleChange}
+                    maxLength={15} pattern={GST_NUMBER_REGEX.source}
+                    title="Enter a valid 15-character GST number (e.g. 29ABCDE1234F1Z5)"
+                    onChange={(e) => setFormData(prev => ({ ...prev, tenant_gst_number: e.target.value.toUpperCase() }))}
                     value={formData.tenant_gst_number}
-                    className="h-7 rounded-none px-2 text-xs"
+                    className="h-7 rounded-none px-2 text-xs uppercase"
                   />
                 </div>
               </div>
@@ -245,14 +275,12 @@ const EditTenantModal = ({ tenant, open, onClose }: props) => {
                 </div>
                 <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
                   <FieldLabel className="text-xs font-medium">State <span className="text-red-500">*</span></FieldLabel>
-                  <Input
+                  <StateSelect
                     name='tenant_register_state'
-                    type='text'
-                    placeholder="Karnataka"
-                    required
-                    onChange={handleChange}
                     value={formData.tenant_register_state}
-                    className="h-7 rounded-none px-2 text-xs"
+                    country={formData.tenant_register_country}
+                    required
+                    onChange={handleSelectChange}
                   />
                 </div>
                 <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">

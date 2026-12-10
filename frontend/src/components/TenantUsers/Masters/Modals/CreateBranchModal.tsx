@@ -1,5 +1,5 @@
 import { createBranch } from "@/api/endpoints"
-import { getErrorMessage } from "@/lib/utils"
+import { getErrorMessage, PHONE_REGEX, EMAIL_REGEX } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
     Dialog,
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog"
 import { FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { StateSelect } from "@/components/ui/state-select"
 import { toast } from "@/components/ui/toast"
 import { TenantContext } from "@/Contexts/Tenant/TenantContext"
 import { Loader2 } from "lucide-react"
@@ -38,13 +39,21 @@ export function CreateBranchModal({ open, setOpen }: CreateBranchModalProps) {
     })
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        const { name, value } = e.target
-        setFormData(prev => ({ ...prev, [name]: value }))
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: name.toLowerCase().includes('email') ? value.toLowerCase() : value }))
     }
 
     const handleSubmit = async (e: React.FormEvent) => {
-        setLoading(true)
         e.preventDefault()
+        if (!PHONE_REGEX.test(formData.phone)) {
+            toast.add({ type: 'error', description: 'Please enter a valid 10-digit phone number' })
+            return
+        }
+        if (formData.email && !EMAIL_REGEX.test(formData.email)) {
+            toast.add({ type: 'error', description: 'Please enter a valid email address' })
+            return
+        }
+        setLoading(true)
         try {
             const payload = {
                 tenant_branchName: formData.branchName,
@@ -120,11 +129,11 @@ export function CreateBranchModal({ open, setOpen }: CreateBranchModalProps) {
                                     </div>
                                     <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
                                         <FieldLabel className="text-xs font-medium">Email <span className="text-red-500">*</span></FieldLabel>
-                                        <Input name='email' type='email' placeholder="branch@redogroup.com" required onChange={handleChange} value={formData.email} className="h-7 rounded-none px-2 text-xs" />
+                                        <Input name='email' type='email' placeholder="branch@redogroup.com" required onChange={handleChange} value={formData.email} pattern={EMAIL_REGEX.source} title="Enter a valid email address" autoComplete="email" autoCapitalize="none" className="h-7 rounded-none px-2 text-xs" />
                                     </div>
                                     <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
                                         <FieldLabel className="text-xs font-medium">Phone <span className="text-red-500">*</span></FieldLabel>
-                                        <Input name='phone' placeholder="+91 00000 00000" required onChange={handleChange} value={formData.phone} className="h-7 rounded-none px-2 text-xs" />
+                                        <Input name='phone' placeholder="9876543210" required type="tel" inputMode="numeric" maxLength={10} pattern={PHONE_REGEX.source} title="Enter a valid 10-digit mobile number" onChange={handleChange} value={formData.phone} className="h-7 rounded-none px-2 text-xs" />
                                     </div>
                                 </div>
                             </div>
@@ -161,7 +170,7 @@ export function CreateBranchModal({ open, setOpen }: CreateBranchModalProps) {
                                     <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
                                         <FieldLabel className="text-xs font-medium">State <span className="text-red-500">*</span></FieldLabel>
                                         <div className="min-w-0">
-                                            <Input name='state' placeholder="State" required onChange={handleChange} value={formData.state} className="h-7 rounded-none px-2 text-xs" />
+                                            <StateSelect value={formData.state} country={formData.country} required onChange={(name, value) => setFormData(prev => ({ ...prev, [name]: value }))} />
                                         </div>
                                     </div>
                                     <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">

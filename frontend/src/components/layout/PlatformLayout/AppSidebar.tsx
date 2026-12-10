@@ -1,5 +1,5 @@
 import { useLocation, Link } from "react-router-dom";
-import { getErrorMessage } from "@/lib/utils"
+import { getErrorMessage, getUserInitials } from "@/lib/utils"
 
 import {
   Building2,
@@ -239,9 +239,9 @@ export function AppSidebar() {
               />
             }
           >
-            <Avatar className="h-8 w-8 shrink-0">
-              <AvatarFallback className="bg-sidebar-ring text-xs font-bold text-sidebar-ring-foreground">
-                {userInfo?.email?.split('@')[0]?.slice(0, 2).toUpperCase()}
+            <Avatar className="h-9 w-9 shrink-0">
+              <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">
+                {getUserInitials(userInfo)}
               </AvatarFallback>
             </Avatar>
 

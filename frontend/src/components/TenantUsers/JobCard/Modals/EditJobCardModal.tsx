@@ -33,6 +33,7 @@ import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { PHONE_REGEX } from "@/lib/utils"
 import dayjs from "dayjs"
 import { Loader2, Plus, Trash2 } from "lucide-react"
 import { useEffect, useState } from "react"
@@ -208,6 +209,13 @@ export function EditJobCardModal({ jobCard, open, onClose, onUpdated }: EditJobC
             toast.add({
                 type: 'error',
                 description: 'Please fill all the required fields'
+            })
+            return
+        }
+        if (formData.driverMobileNo && !PHONE_REGEX.test(formData.driverMobileNo)) {
+            toast.add({
+                type: 'error',
+                description: 'Please enter a valid 10-digit driver mobile number'
             })
             return
         }
@@ -553,7 +561,7 @@ export function EditJobCardModal({ jobCard, open, onClose, onUpdated }: EditJobC
                                 <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
                                     <FieldLabel className="text-xs font-medium">Driver Mobile No.</FieldLabel>
                                     <div className="min-w-0">
-                                        <Input name='driverMobileNo' placeholder="Driver mobile number" onChange={handleChange} value={formData.driverMobileNo} className="h-7 rounded-none px-2 text-xs" />
+                                        <Input name='driverMobileNo' placeholder="Driver mobile number" type="tel" inputMode="numeric" maxLength={10} pattern={PHONE_REGEX.source} title="Enter a valid 10-digit mobile number" onChange={handleChange} value={formData.driverMobileNo} className="h-7 rounded-none px-2 text-xs" />
                                     </div>
                                 </div>
                             </div>

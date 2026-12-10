@@ -1,4 +1,5 @@
 import { Bell, Moon, Search, Sun } from "lucide-react";
+import { useContext } from "react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -6,89 +7,125 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useTheme } from "@/components/theme-provider";
-import { cn } from "@/lib/utils";
+import { AuthContext } from "@/Contexts/AuthContext";
+import { cn, getUserInitials } from "@/lib/utils";
 
 const iconButtonClass =
-  "h-10 w-10 border-border bg-background text-muted-foreground shadow-sm hover:bg-muted";
+  "h-10 w-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground";
+const iconClass = "size-[18px]";
+
+function NavbarDivider() {
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      className="h-6 w-px shrink-0 self-center bg-border"
+    />
+  );
+}
 
 export default function Navbar() {
-  const {setTheme, theme} = useTheme()
+  const { setTheme, theme } = useTheme();
+  const { userInfo } = useContext(AuthContext);
 
-  // const trail = getCrumbTrail(pathname);
-
-  // const pageTitle = trail[trail.length - 1].label;
+  const first = userInfo?.firstName?.trim() ?? "";
+  const last = userInfo?.lastName?.trim() ?? "";
+  const fullName = [first, last].filter(Boolean).join(" ");
+  const displayName = fullName || userInfo?.email || "User";
+  const initials = getUserInitials(userInfo);
 
   return (
     <header className="fixed flex h-20 w-full items-center border-b border-border bg-background">
       <div className="flex w-full items-center justify-between px-6 lg:px-9">
-        {/* Left: sidebar toggle + breadcrumb title */}
+        {/* Left: sidebar toggle */}
 
-        <div className="flex items-center gap-4">
-          <SidebarTrigger className="h-9 w-9 text-muted-foreground hover:bg-muted" />
+        <div className="flex items-center gap-2">
+          <SidebarTrigger className="h-10 w-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground" />
 
-          <Separator orientation="vertical" className="h-6" />
-
-          <div>
-            <h1 className="mt-1 text-[18px] font-semibold text-foreground">
-              
-            </h1>
-          </div>
+          <NavbarDivider />
         </div>
 
         {/* Right: actions */}
 
-        <div className="flex items-center gap-3 fixed right-0">
-          <Button className={cn('px-2.5')} variant={'outline'} onClick={() => setTheme(theme==='light' ? 'dark' : 'light')}>
-            {theme === 'light' ? <Moon /> : <Sun />}
-          </Button>
+        <div className="fixed right-6 top-0 flex h-20 items-center gap-2 lg:right-9">
           <Button
-            variant="outline"
+            variant="ghost"
+            size="icon"
+            aria-label="Toggle theme"
+            className={iconButtonClass}
+            onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+          >
+            {theme === "light" ? (
+              <Moon className={iconClass} />
+            ) : (
+              <Sun className={iconClass} />
+            )}
+          </Button>
+
+          <Button
+            variant="ghost"
             size="icon"
             aria-label="Search"
             className={iconButtonClass}
           >
-            <Search size={17} />
+            <Search className={iconClass} />
           </Button>
 
           <Button
             variant="ghost"
             size="icon"
             aria-label="Notifications"
-            className="relative h-10 w-10 text-foreground"
+            className={cn(iconButtonClass, "relative")}
           >
-            <Bell size={17} />
+            <Bell className={iconClass} />
 
-            <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#F8B52C]" />
+            <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-[#F8B52C]" />
           </Button>
 
-          <Separator orientation="vertical" className="mx-1 h-8" />
+          <NavbarDivider />
 
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
                 <Button
                   variant="ghost"
-                  className="h-10 w-10 rounded-full p-0"
+                  className="h-10 w-10 rounded-full p-0 hover:bg-transparent"
                   aria-label="Account menu"
                 />
               }
             >
               <Avatar className="h-9 w-9">
                 <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">
-                  AS
+                  {initials}
                 </AvatarFallback>
               </Avatar>
             </DropdownMenuTrigger>
 
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-64">
+              <div className="px-3 py-2">
+                <p className="truncate text-sm font-semibold text-foreground">
+                  {displayName}
+                </p>
+
+                {userInfo?.email && (
+                  <p className="truncate text-xs text-muted-foreground">
+                    {userInfo.email}
+                  </p>
+                )}
+              </div>
+
+              <DropdownMenuSeparator />
+
               <DropdownMenuItem>Profile</DropdownMenuItem>
 
               <DropdownMenuItem>Settings</DropdownMenuItem>
+
+              <DropdownMenuSeparator />
 
               <DropdownMenuItem className="text-red-600">
                 Logout
