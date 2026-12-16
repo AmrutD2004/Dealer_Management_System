@@ -421,6 +421,16 @@ export const editTenant = async (req: Request, res: Response) => {
                 message: 'Tenant not found'
             })
         }
+        const emailExists = await prisma.tenant.findUnique({
+            where: { email: tenant_email },
+            select: { id: true }
+        })
+        if (emailExists && emailExists.id !== Number(tenantId)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Email already exists for another tenant'
+            })
+        }
         const data = await prisma.tenant.update({
             data: {
                 tenantCode: tenant_code,
@@ -445,7 +455,7 @@ export const editTenant = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error ${error}`
+            message: 'Server error while updating tenant'
         })
     }
 }

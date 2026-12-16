@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils"
 import { FileSpreadsheet, Package, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { CreatePartCategoryModal } from '../Modals/CreatePartCategoryModal'
-import { ImportExcelModal } from '../Imports/ImportExcelModal'
-import { partCategoryImportConfig } from '../Imports/importConfigs'
+import { ImportExcelUploadModal } from '../Imports/ImportExcelUploadModal'
+import { partCategoryImportConfig } from '../Imports/importUploadConfigs'
 
 interface PartCategoryHeaderProps {
     onCreated?: () => void
@@ -33,7 +33,7 @@ const PartCategoryHeader = ({ onCreated }: PartCategoryHeaderProps) => {
                 </div>
             </div>
             <CreatePartCategoryModal open={open} setOpen={setOpen} onCreated={onCreated} />
-            <ImportExcelModal open={importOpen} setOpen={setImportOpen} config={partCategoryImportConfig} onImported={onCreated} />
+            <ImportExcelUploadModal open={importOpen} setOpen={setImportOpen} config={partCategoryImportConfig} onImported={onCreated} />
         </>
     )
 }

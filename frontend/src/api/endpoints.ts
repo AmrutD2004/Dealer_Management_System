@@ -171,6 +171,13 @@ export const createBranch = async (payload: object) => {
     return await response.data;
 }
 
+export const importBranchExcel = async (file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    const response = await api.post(`/api/tenant/branch/file/upload`, formData)
+    return await response.data;
+}
+
 
 export const getTenantBranchList = async (skip: number, take: number) => {
     const response = await api.get(`/api/tenant/branch/get/all?skip=${skip}&take=${take}`)
@@ -232,6 +239,13 @@ export const activateDealerBay = async (bayId: number) => {
 //Employee Designation
 export const createDesignation = async (payload: object) => {
     const response = await api.post(`/api/tenant/designation/create`, payload)
+    return await response.data;
+}
+
+export const importDesignationExcel = async (file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    const response = await api.post(`/api/tenant/designation/file/upload`, formData)
     return await response.data;
 }
 
@@ -501,6 +515,13 @@ export const createLabour = async (payload: object) => {
     return await response.data;
 }
 
+export const importLabourExcel = async (file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    const response = await api.post(`/api/tenant/labour/file/upload`, formData)
+    return await response.data;
+}
+
 export const getLabourList = async (skip: number, take: number) => {
     const response = await api.get(`/api/tenant/labour/get/all?skip=${skip}&take=${take}`)
     return await response.data;
@@ -576,6 +597,13 @@ export const importPartsAndFitmentUsingExcel = async (file: File) => {
 //Part Category management
 export const createPartCategory = async (payload: object) => {
     const response = await api.post(`/api/tenant/part/category/create`, payload)
+    return await response.data;
+}
+
+export const importPartCategoryExcel = async (file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    const response = await api.post(`/api/tenant/part/category/file/upload`, formData)
     return await response.data;
 }
 

@@ -3,8 +3,8 @@ import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { cn } from "@/lib/utils"
 import { CreateLabourModal } from '../Modals/CreateLabourModal'
-import { ImportExcelModal } from '../Imports/ImportExcelModal'
-import { labourImportConfig } from '../Imports/importConfigs'
+import { ImportExcelUploadModal } from '../Imports/ImportExcelUploadModal'
+import { labourImportConfig } from '../Imports/importUploadConfigs'
 
 interface LabourHeaderProps {
     onCreated?: () => void
@@ -31,7 +31,7 @@ const LabourHeader = ({ onCreated }: LabourHeaderProps) => {
         </div>
     </div>
     <CreateLabourModal open={open} setOpen={setOpen} onCreated={onCreated} />
-    <ImportExcelModal open={importOpen} setOpen={setImportOpen} config={labourImportConfig} onImported={onCreated} />
+    <ImportExcelUploadModal open={importOpen} setOpen={setImportOpen} config={labourImportConfig} onImported={onCreated} />
    </>
   )
 }

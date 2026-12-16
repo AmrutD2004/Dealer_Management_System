@@ -2,8 +2,8 @@ import { Button } from '@/components/ui/button'
 import { cn } from "@/lib/utils"
 import { FileSpreadsheet, PackageSearch, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { ImportExcelModal } from '../Imports/ImportExcelModal'
-import { partMasterImportConfig } from '../Imports/importConfigs'
+import { ImportExcelUploadModal } from '../Imports/ImportExcelUploadModal'
+import { partMasterImportConfig } from '../Imports/importUploadConfigs'
 import { CreatePartMasterModal } from '../Modals/CreatePartMasterModal'
 
 interface PartMasterHeaderProps {
@@ -33,7 +33,7 @@ const PartMasterHeader = ({ onCreated }: PartMasterHeaderProps) => {
                 </div>
             </div>
             <CreatePartMasterModal open={open} setOpen={setOpen} onCreated={onCreated} />
-            <ImportExcelModal open={importOpen} setOpen={setImportOpen} config={partMasterImportConfig} onImported={onCreated} />
+            <ImportExcelUploadModal open={importOpen} setOpen={setImportOpen} config={partMasterImportConfig} onImported={onCreated} />
         </>
     )
 }

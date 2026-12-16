@@ -1,4 +1,4 @@
-import { importBrandExcel, importHSNExcel } from '@/api/endpoints'
+import { importBranchExcel, importBrandExcel, importDesignationExcel, importHSNExcel, importLabourExcel, importPartCategoryExcel, importPartsAndFitmentUsingExcel } from '@/api/endpoints'
 import dayjs from 'dayjs'
 import { carBodyTypeOptions } from '../../../ModelMaster/bodyTypeOptions'
 import { fuelTypeOptions, transmissionOptions } from '../../../VariantMaster/variantOptions'
@@ -109,6 +109,99 @@ export const hsnImportConfig: ImportExcelUploadConfig = {
     importFile: (file) => importHSNExcel(file),
 }
 
+
+export const labourImportConfig: ImportExcelUploadConfig = {
+    entityLabel: 'Labour',
+    templateFileName: 'labour-import-template.xlsx',
+    description: 'Upload an Excel file to import labour records in bulk using the labour import API.',
+    rawUpload: true,
+    columns: [
+        { key: 'labourCode', header: 'Labour_Code', label: 'Labour Code', required: true, aliases: ['labourcode', 'code'], example: 'LAB001' },
+        { key: 'labourName', header: 'Labour_Name', label: 'Labour Name', required: true, aliases: ['labourname', 'name'], example: 'Engine Oil Replacement' },
+        { key: 'labourDescription', header: 'Labour_Description', label: 'Description', aliases: ['description', 'labourdescription'], example: 'Labour description' },
+        { key: 'rate', header: 'Rate', label: 'Rate', required: true, aliases: ['labourrate'], example: '500' },
+        { key: 'standardHours', header: 'Standard_Hours', label: 'Standard Hours', required: true, aliases: ['standardhours', 'hours'], example: '1.5' },
+        { key: 'isActive', header: 'Is_Active', label: 'Is Active', aliases: ['isactive', 'active'], example: 'TRUE' },
+    ],
+    importFile: (file) => importLabourExcel(file),
+}
+
+export const designationImportConfig: ImportExcelUploadConfig = {
+    entityLabel: 'Designation',
+    templateFileName: 'designation-import-template.xlsx',
+    description: 'Upload an Excel file to import designation records in bulk using the designation import API.',
+    rawUpload: true,
+    columns: [
+        { key: 'code', header: 'Designation_Code', label: 'Designation Code', required: true, aliases: ['code', 'designationcode'], example: 'SRV001' },
+        { key: 'name', header: 'Designation_Name', label: 'Designation Name', required: true, aliases: ['name', 'designationname'], example: 'Senior Technician' },
+        { key: 'description', header: 'Description', label: 'Description', required: true, aliases: ['designationdescription'], example: 'Role responsibilities' },
+        { key: 'isMechanic', header: 'Is_Mechanic', label: 'Is Mechanic', aliases: ['ismechanic', 'mechanic'], example: 'FALSE' },
+        { key: 'isActive', header: 'Is_Active', label: 'Is Active', aliases: ['isactive', 'active'], example: 'TRUE' },
+    ],
+    importFile: (file) => importDesignationExcel(file),
+}
+
+export const partCategoryImportConfig: ImportExcelUploadConfig = {
+    entityLabel: 'Part Category',
+    templateFileName: 'part-category-import-template.xlsx',
+    description: 'Upload an Excel file to import part category records in bulk using the part category import API.',
+    rawUpload: true,
+    columns: [
+        { key: 'code', header: 'Code', label: 'Category Code', required: true, aliases: ['categorycode', 'partcategorycode'], example: 'PC001' },
+        { key: 'name', header: 'Name', label: 'Category Name', required: true, aliases: ['categoryname', 'partcategoryname'], example: 'Engine Parts' },
+    ],
+    importFile: (file) => importPartCategoryExcel(file),
+}
+
+export const branchImportConfig: ImportExcelUploadConfig = {
+    entityLabel: 'Branch',
+    templateFileName: 'branch-import-template.xlsx',
+    description: 'Upload an Excel file to import branch records in bulk using the branch import API.',
+    rawUpload: true,
+    columns: [
+        { key: 'branchName', header: 'Branch_Name', label: 'Branch Name', required: true, aliases: ['branchname', 'name'], example: 'Pune Branch' },
+        { key: 'email', header: 'Branch_Email', label: 'Email', aliases: ['branchemail', 'email'], example: 'branch@redogroup.com' },
+        { key: 'phone', header: 'Branch_Phone', label: 'Phone', aliases: ['branchphone', 'phone'], example: '+91 00000 00000' },
+        { key: 'address1', header: 'Branch_Address', label: 'Address Line 1', aliases: ['branchaddress', 'address', 'address1'], example: 'Address Line 1' },
+        { key: 'address2', header: 'Branch_Address2', label: 'Address Line 2', aliases: ['branchaddress2', 'address2'], example: 'Address Line 2' },
+        { key: 'locality', header: 'Branch_Locality', label: 'Locality', aliases: ['branchlocality', 'locality'], example: 'Locality' },
+        { key: 'city', header: 'Branch_City', label: 'City', aliases: ['branchcity', 'city'], example: 'Pune' },
+        { key: 'state', header: 'Branch_State', label: 'State', aliases: ['branchstate', 'state'], example: 'Maharashtra' },
+        { key: 'country', header: 'Branch_Country', label: 'Country', aliases: ['branchcountry', 'country'], example: 'India' },
+        { key: 'pincode', header: 'Branch_Pincode', label: 'Pincode', aliases: ['branchpincode', 'pincode', 'pin'], example: '411001' },
+    ],
+    importFile: (file) => importBranchExcel(file),
+}
+
+export const partMasterImportConfig: ImportExcelUploadConfig = {
+    entityLabel: 'Part',
+    templateFileName: 'part-master-import-template.xlsx',
+    description: 'Upload an Excel file to import parts and fitment in bulk using the part master import API.',
+    rawUpload: true,
+    columns: [
+        { key: 'partNo', header: 'Part_No', label: 'Part Number', required: true, aliases: ['partno', 'partnumber'], example: 'P-10001' },
+        { key: 'partDescription', header: 'Part_Description', label: 'Part Description', required: true, aliases: ['partdescription', 'description'], example: 'Brake Pad Set' },
+        { key: 'partCategory', header: 'Part_Categories', label: 'Part Category', required: true, aliases: ['partcategory', 'partcategories', 'category'], example: 'Engine Parts' },
+        { key: 'hsnCode', header: 'HSN', label: 'HSN Code', required: true, aliases: ['hsncode', 'hsn_code'], example: '8708' },
+        { key: 'sellingPrice', header: 'Selling_Price', label: 'Selling Price', required: true, aliases: ['sellingprice'], example: '1500.00' },
+        { key: 'landingPrice', header: 'Landing_Price', label: 'Landing Price', required: true, aliases: ['landingprice'], example: '1200.00' },
+        { key: 'taxRate', header: 'Tax_Rate', label: 'Tax Rate', aliases: ['taxrate', 'gst'], example: '18' },
+        { key: 'unitOfMeasure', header: 'Unit_Of_Measure', label: 'Unit of Measure', required: true, aliases: ['unitofmeasure', 'uom', 'unit'], example: 'PCS' },
+        { key: 'reorderLevel', header: 'Reorder_Level', label: 'Reorder Level', aliases: ['reorderlevel'], example: '10' },
+        { key: 'isFastMoving', header: 'Is_FastMoving', label: 'Fast Moving', aliases: ['isfastmoving', 'fastmoving'], example: 'FALSE' },
+        { key: 'validFrom', header: 'Valid_From', label: 'Valid From', aliases: ['validfrom'], example: '2024-01-01' },
+        { key: 'validTo', header: 'Valid_To', label: 'Valid To', aliases: ['validto'], example: '2025-12-31' },
+        { key: 'brand', header: 'Brands', label: 'Brand', required: true, aliases: ['brand', 'brandname'], example: 'Maruti Suzuki' },
+        { key: 'model', header: 'Models', label: 'Model', required: true, aliases: ['model', 'modelname'], example: 'Swift' },
+        { key: 'variant', header: 'Variants', label: 'Variant', aliases: ['variant', 'variantname'], example: 'VXi' },
+        { key: 'isOem', header: 'OEM', label: 'OEM', aliases: ['isoem', 'is_oem'], example: 'Yes' },
+        { key: 'position', header: 'Position', label: 'Position', aliases: ['fitmentposition'], example: 'Front' },
+        { key: 'quantity', header: 'Quantity', label: 'Quantity', required: true, aliases: ['qty'], example: '1' },
+        { key: 'fitmentValidFrom', header: 'Fitment_ValidFrom', label: 'Fitment Valid From', aliases: ['fitmentvalidfrom', 'fitment_valid_from'], example: '2024-01-01' },
+        { key: 'fitmentValidTo', header: 'Fitment_ValidTo', label: 'Fitment Valid To', aliases: ['fitmentvalidto', 'fitment_valid_to'], example: '2025-12-31' },
+    ],
+    importFile: (file) => importPartsAndFitmentUsingExcel(file),
+}
 export const brandImportConfig: ImportExcelUploadConfig = {
     entityLabel: 'Brand, Model and Variant',
     templateFileName: 'brand-model-variant-import-template.xlsx',

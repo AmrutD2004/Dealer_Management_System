@@ -232,9 +232,17 @@ export function TenantCreateForm({ onCancel }: props) {
         setCopyTenantAddress(false)
       }
       if (!data?.success) {
+        const message = data?.message ?? 'Failed to create tenant'
+        let errorMessage = message
+        if (
+          message.toLowerCase().includes('already exists') ||
+          message.toLowerCase().includes('duplicate')
+        ) {
+          errorMessage = 'Enter unique error it is already exists'
+        }
         toast.add({
           type: 'error',
-          description: data?.message ?? 'Failed to create tenant'
+          description: errorMessage
         })
       }
     } catch (error) {
