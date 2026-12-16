@@ -1,8 +1,36 @@
 import { Request, Response } from "express";
 import { prisma } from "../../../prisma/lib/prisma";
-import { count } from "console";
+import { Prisma } from "../../../generated/prisma/client";
 
+const handlePrismaError = (err: any): string => {
 
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+        switch (err.code) {
+
+            case "P2002":
+                return "This record already exists.";
+
+            case "P2014":
+                return "The operation cannot be completed because of a related record.";
+
+            case "P2003":
+                return "Invalid reference provided. Please check your input.";
+
+            case "P2025":
+                return "The requested record was not found.";
+
+            default:
+                return "Unable to process your request. Please try again.";
+        }
+    }
+
+    if (err instanceof Prisma.PrismaClientValidationError) {
+        return "Invalid or incomplete data provided. Please check your input.";
+
+    }
+
+    return "Something went wrong on our server. Please try again later.";
+};
 //Service Category
 export const createServiceCategory = async (req: Request, res: Response) => {
     const { id, tenantId } = req.user!
@@ -54,7 +82,7 @@ export const createServiceCategory = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -119,7 +147,7 @@ export const updateServiceCategory = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -151,7 +179,7 @@ export const getListOfServiceCategory = async (req: Request, res: Response) => {
                 }
             }
         })
-        return res.status(201).json({
+        return res.status(200).json({
             success: true,
             data: serviceCategoryList,
             count: serviceCategoryCount
@@ -159,7 +187,7 @@ export const getListOfServiceCategory = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -197,14 +225,14 @@ export const getServiceCategoryDetails = async (req: Request, res: Response) => 
                 message: `Category not exists with code`
             })
         }
-        return res.status(201).json({
+        return res.status(200).json({
             success: true,
             data: checkCodeExists
         })
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -238,7 +266,7 @@ export const deactivateServiceCategory = async (req: Request, res: Response) => 
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `server error : ${err}`
+            message: handlePrismaError(err)
         });
     }
 };
@@ -272,7 +300,7 @@ export const activateServiceCategory = async (req: Request, res: Response) => {
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${err}`
+            message: handlePrismaError(err)
         });
     }
 };
@@ -304,8 +332,12 @@ export const createServiceType = async (req: Request, res: Response) => {
         });
     }
     try {
-        const checkServiceTypeExists = await prisma.serviceTypeMaster.findFirst({
-            where: { code: code, tenantId: Number(tenantId) }
+        const checkServiceTypeExists = await prisma.serviceTypeMaster.findUnique({
+            where: { 
+                tenantId_code : {
+                    code: code, tenantId: Number(tenantId)
+                }
+             }
         })
         if (checkServiceTypeExists) {
             return res.status(403).json({
@@ -337,7 +369,7 @@ export const createServiceType = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -383,6 +415,20 @@ export const updateServiceType = async (req: Request, res: Response) => {
                 message: `service type not exists with code ${code}`
             })
         }
+        const isServiceTypeCodeExists = await prisma.serviceTypeMaster.findUnique({
+            where : {
+                tenantId_code : {
+                    tenantId : Number(tenantId),
+                    code : code
+                }
+            }
+        })
+        if (isServiceTypeCodeExists) {
+            return res.status(403).json({
+                success: false,
+                message: `service type category is already exists with code ${code}, try another one.`
+            })
+        }
         const data = await prisma.serviceTypeMaster.update({
             data: {
                 code: code,
@@ -402,7 +448,7 @@ export const updateServiceType = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -455,7 +501,7 @@ export const getListOfServiceType = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -505,7 +551,7 @@ export const getServiceTypeDetails = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -560,7 +606,7 @@ export const deactivateServiceType = async (req: Request, res: Response) => {
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `server error : ${err}`
+            message: handlePrismaError(err)
         });
     }
 };
@@ -615,7 +661,7 @@ export const activateServiceType = async (req: Request, res: Response) => {
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${err}`
+            message: handlePrismaError(err)
         });
     }
 };
@@ -647,7 +693,7 @@ export const getListOfServiceTypeAccordingServiceCategory = async (req: Request,
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }

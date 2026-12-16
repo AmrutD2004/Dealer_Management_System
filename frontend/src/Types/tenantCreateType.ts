@@ -200,7 +200,7 @@ export interface employeeListType {
     tenant: { tenantName: string } | null,
     branch: { branchName: string } | null,
     role: { roleName: string, roleCode?: string } | null,
-    designation: { name: string } | null
+    designation: { name: string, code : string, isMechanic : boolean } | null
 }
 
 /* Backend create requires every field including `passwordHash`; the

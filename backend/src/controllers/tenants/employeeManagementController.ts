@@ -264,6 +264,21 @@ export const updateEmployeeDetails = async (req: Request, res: Response) => {
       });
     }
 
+    const isEmailalreadyTaken = await prisma.users.findUnique({
+      where : {
+        tenantId_email : {
+          tenantId : Number(tenantId),
+          email : email
+        }
+      }
+    })
+    if(isEmailalreadyTaken){
+      return res.status(409).json({
+        success : false,
+        message : 'Email already taken try another one.'
+      })
+    }
+
     const data = await prisma.users.update({
       where: {
         id: Number(employeeId),
@@ -338,6 +353,7 @@ export const getListOfTenantEmployee = async (req: Request, res: Response) => {
         skip: Number(skip),
         take: Number(take),
         where: { tenantId: Number(tenantId) },
+        omit : {passwordHash : true},
         include: {
           tenant: {
             select: {
@@ -353,7 +369,8 @@ export const getListOfTenantEmployee = async (req: Request, res: Response) => {
           designation: {
             select: {
               name: true,
-              code : true
+              code : true,
+              isMechanic : true
             },
           },
           branch: {
@@ -369,6 +386,7 @@ export const getListOfTenantEmployee = async (req: Request, res: Response) => {
     } else {
       employeeList = await prisma.users.findMany({
         where: { tenantId: Number(tenantId) },
+        omit : {passwordHash : true},
         include: {
           tenant: {
             select: {
@@ -383,6 +401,8 @@ export const getListOfTenantEmployee = async (req: Request, res: Response) => {
           designation: {
             select: {
               name: true,
+              code : true,
+              isMechanic : true
             },
           },
           branch: {
@@ -435,6 +455,7 @@ export const getTenantEmployeeDetails = async (req: Request, res: Response) => {
         }
     const employeeDetails = await prisma.users.findUnique({
       where: { id: Number(employeeId), tenantId: Number(tenantId) },
+      omit : {passwordHash : true},
       include: {
         tenant: {
           select: {

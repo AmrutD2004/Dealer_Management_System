@@ -2,6 +2,37 @@ import { Request, Response } from "express";
 import { prisma } from "../../prisma/lib/prisma";
 import { UploadedFile } from "express-fileupload";
 import * as XLSX from 'xlsx'
+import { Prisma } from "../../generated/prisma/client";
+
+const handlePrismaError = (err: any): string => {
+
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+        switch (err.code) {
+
+            case "P2002":
+                return "This record already exists.";
+
+            case "P2014":
+                return "The operation cannot be completed because of a related record.";
+
+            case "P2003":
+                return "Invalid reference provided. Please check your input.";
+
+            case "P2025":
+                return "The requested record was not found.";
+
+            default:
+                return "Unable to process your request. Please try again.";
+        }
+    }
+
+    if (err instanceof Prisma.PrismaClientValidationError) {
+        return "Invalid or incomplete data provided. Please check your input.";
+
+    }
+
+    return "Something went wrong on our server. Please try again later.";
+};
 
 export const addBrand = async (req: Request, res: Response) => {
     const { id, userType } = req.user!;
@@ -50,7 +81,7 @@ export const addBrand = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -112,7 +143,7 @@ export const updateBrand = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -155,7 +186,7 @@ export const getBrandDetails = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -187,7 +218,7 @@ export const getListOfBrands = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -242,7 +273,7 @@ export const deactivateBrand = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -296,7 +327,7 @@ export const activateBrand = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error ${error}`
+            message: handlePrismaError(error)
         })
     }
 }

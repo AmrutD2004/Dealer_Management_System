@@ -1,5 +1,6 @@
 import { getVisiblePageIndices } from '@/lib/pagination'
-import { getJobCardList } from '@/api/endpoints'
+import { closeJobCard, getJobCardList } from '@/api/endpoints'
+import { getErrorMessage } from '@/lib/utils'
 import type { jobCardListType } from '@/Types/tenantCreateType'
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import SortableTableHead from '@/components/ui/sortable-table-head'
@@ -19,9 +20,10 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Eye, MoreHorizontal, Pencil } from 'lucide-react'
+import { Eye, Lock, MoreHorizontal, Pencil } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ViewJobCardModal } from './Modals/ViewJobCardModal'
 import { EditJobCardModal } from './Modals/EditJobCardModal'
@@ -83,6 +85,22 @@ const JobCardListTable = ({ refreshKey = 0 }: JobCardListTableProps) => {
         setViewOpen(false)
         setEditOpen(false)
         setSelectedJobCard(null)
+    }
+
+    const handleCloseJobCard = async (jobCard: jobCardListType) => {
+        if (jobCard.status !== 'OPEN') return
+        if (!window.confirm(`Close job card ${jobCard.jobCardNo}?`)) return
+        try {
+            const data = await closeJobCard(jobCard.id)
+            if (data?.success) {
+                toast.add({ type: 'success', description: data?.message || 'Job card closed' })
+                setReloadKey(prev => prev + 1)
+            } else {
+                toast.add({ type: 'error', description: data?.message || 'Failed to close job card' })
+            }
+        } catch (err) {
+            toast.add({ type: 'error', description: getErrorMessage(err) })
+        }
     }
 
     const handlePrevious = () => {
@@ -184,6 +202,15 @@ const JobCardListTable = ({ refreshKey = 0 }: JobCardListTableProps) => {
                                                     <Pencil className='mr-2 h-4 w-4' />
                                                     Edit
                                                 </DropdownMenuItem>
+                                                {jobCard.status === 'OPEN' && (
+                                                    <>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem onClick={() => handleCloseJobCard(jobCard)} className="text-destructive focus:text-destructive">
+                                                            <Lock className='mr-2 h-4 w-4' />
+                                                            Close Job Card
+                                                        </DropdownMenuItem>
+                                                    </>
+                                                )}
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>

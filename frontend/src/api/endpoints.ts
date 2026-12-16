@@ -1,4 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios'
+import Hashids from 'hashids'
 const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
 const api = axios.create({
@@ -7,6 +8,24 @@ const api = axios.create({
 })
 
 const AUTH_ROUTES = ['/api/auth/login']
+
+const getTenantId = (): string | null => {
+    if (typeof window === 'undefined') return null
+    const tenantRoute = window.location.pathname.match(/^\/tenant\/([^/]+)/)
+    if (tenantRoute) {
+        const decoded = new Hashids(import.meta.env.VITE_HASH_SECRET, 10).decode(tenantRoute[1])[0]
+        if (typeof decoded === 'number' && decoded > 0) return String(decoded)
+    }
+    return sessionStorage.getItem('authTenantId')
+}
+
+const getAuthApiPrefix = (): string => {
+    const tenantId = getTenantId()
+    if (tenantId) return `/api/tenant/${tenantId}`
+    const userType = sessionStorage.getItem('authUserType')
+    if (userType === 'TENANT_USER') return '/api/tenant/invalid'
+    return '/api/platform'
+}
 
 const getFallbackMessage = (status?: number, code?: string): string => {
     if (code === 'ECONNABORTED' || code === 'ETIMEDOUT') {
@@ -25,7 +44,7 @@ const getFallbackMessage = (status?: number, code?: string): string => {
         default:
             return status >= 500
                 ? 'Something went wrong on our end. Please try again.'
-                : 'Something went wrong. Please try again.'
+                : 'Internal server error occur, please try again after sometime.'
     }
 }
 
@@ -42,6 +61,19 @@ const clearSession = () => {
         // Storage can be unavailable (private mode / SSR); nothing to clear.
     }
 }
+
+api.interceptors.request.use((config) => {
+    if (
+        config.url?.startsWith('/api/tenant/') &&
+        !/^\/api\/tenant\/\d+\//.test(config.url)
+    ) {
+        const tenantId = getTenantId()
+        if (tenantId) {
+            config.url = `/api/tenant/${tenantId}/${config.url.slice('/api/tenant/'.length)}`
+        }
+    }
+    return config
+})
 
 const redirectToLogin = () => {
     if (typeof window === 'undefined') return
@@ -90,16 +122,25 @@ api.interceptors.response.use(
 
 export const unifiedLogin = async (payload: object) => {
     const response = await api.post(`/api/auth/login`, payload)
-    return await response.data;
+    const data = response.data
+    sessionStorage.setItem('authUserType', data.userType)
+    if (data.userType === 'TENANT_USER' && data.tenantId) {
+        sessionStorage.setItem('authTenantId', String(data.tenantId))
+    } else {
+        sessionStorage.removeItem('authTenantId')
+    }
+    return data;
 }
 
 export const isAuthenticatedUser = async () => {
-    const response = await api.get(`/api/auth/me`)
+    const response = await api.get(`${getAuthApiPrefix()}/auth/me`)
     return await response.data
 }
 
 export const logout = async () => {
-    const response = await api.post(`/api/logout`)
+    const response = await api.post(`${getAuthApiPrefix()}/logout`)
+    sessionStorage.removeItem('authUserType')
+    sessionStorage.removeItem('authTenantId')
     return await response.data
 }
 
@@ -405,6 +446,26 @@ export const getServiceCategoryList = async () => {
     return await response.data;
 }
 
+export const getServiceCategoryById = async (serviceCategoryId: number) => {
+    const response = await api.get(`/api/tenant/service/category/get/${serviceCategoryId}`)
+    return await response.data;
+}
+
+export const updateServiceCategory = async (payload: object, serviceCategoryId: number) => {
+    const response = await api.put(`/api/tenant/service/category/${serviceCategoryId}/update`, payload)
+    return await response.data;
+}
+
+export const deactivateServiceCategory = async (serviceCategoryId: number) => {
+    const response = await api.patch(`/api/tenant/service/category/${serviceCategoryId}/deactivate`)
+    return await response.data;
+}
+
+export const activateServiceCategory = async (serviceCategoryId: number) => {
+    const response = await api.patch(`/api/tenant/service/category/${serviceCategoryId}/activate`)
+    return await response.data;
+}
+
 
 //Service Type management
 export const createServiceType = async (payload: object) => {
@@ -417,6 +478,31 @@ export const getServiceTypeList = async (skip: number, take: number) => {
     return await response.data;
 }
 
+export const getServiceTypeById = async (serviceTypeId: number) => {
+    const response = await api.get(`/api/tenant/service/type/get/${serviceTypeId}`)
+    return await response.data;
+}
+
+export const updateServiceType = async (payload: object, serviceTypeId: number) => {
+    const response = await api.put(`/api/tenant/service/type/${serviceTypeId}/update`, payload)
+    return await response.data;
+}
+
+export const deactivateServiceType = async (serviceTypeId: number) => {
+    const response = await api.patch(`/api/tenant/service/type/${serviceTypeId}/deactivate`)
+    return await response.data;
+}
+
+export const activateServiceType = async (serviceTypeId: number) => {
+    const response = await api.patch(`/api/tenant/service/type/${serviceTypeId}/activate`)
+    return await response.data;
+}
+
+export const getServiceTypesByCategory = async (categoryId: number) => {
+    const response = await api.get(`/api/tenant/service/category/type/get/${categoryId}`)
+    return await response.data;
+}
+
 
 //Repair Order management
 export const createRepairOrder = async (payload: object) => {
@@ -426,6 +512,26 @@ export const createRepairOrder = async (payload: object) => {
 
 export const getRepairOrderList = async () => {
     const response = await api.get(`/api/tenant/repairorder/get/all`)
+    return await response.data;
+}
+
+export const getRepairOrderById = async (repairOrderId: number) => {
+    const response = await api.get(`/api/tenant/repairorder/get/${repairOrderId}`)
+    return await response.data;
+}
+
+export const updateRepairOrder = async (payload: object, repairOrderId: number) => {
+    const response = await api.put(`/api/tenant/repairorder/${repairOrderId}/update`, payload)
+    return await response.data;
+}
+
+export const deactivateRepairOrder = async (repairOrderId: number) => {
+    const response = await api.patch(`/api/tenant/repairorder/${repairOrderId}/deactivate`)
+    return await response.data;
+}
+
+export const activateRepairOrder = async (repairOrderId: number) => {
+    const response = await api.patch(`/api/tenant/repairorder/${repairOrderId}/activate`)
     return await response.data;
 }
 
@@ -710,6 +816,11 @@ export const getJobCardById = async (jobCardId: number) => {
 
 export const updateJobCard = async (payload: object, jobCardId: number) => {
     const response = await api.put(`/api/tenant/jobcard/${jobCardId}/update`, payload)
+    return await response.data;
+}
+
+export const closeJobCard = async (jobCardId: number) => {
+    const response = await api.patch(`/api/tenant/jobcard/${jobCardId}/close`)
     return await response.data;
 }
 

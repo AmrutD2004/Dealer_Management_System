@@ -8,12 +8,19 @@ export const generateToken = (payload: {}) => {
 }
 
 
-export const setAuthCookies = (res: Response, token: string | undefined) => {
+export const authCookieOptions = (path: string) => ({
+    httpOnly: true,
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'lax' as const,
+    secure: process.env.NODE_ENV === 'production',
+    path
+})
+
+export const setAuthCookies = (res: Response, token: string | undefined, path: string) => {
+    // Remove the previous shared-path cookie during migration so duplicate
+    // cookies named "token" cannot make cookie-parser select a stale session.
+    res.clearCookie('token', authCookieOptions('/api'))
     res.cookie('token', token, {
-        httpOnly: true,
-        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-        secure: process.env.NODE_ENV === 'production' ? true : false,
-        path : '/',
+        ...authCookieOptions(path),
         maxAge : 24 * 60 * 60 *1000
     })
 }

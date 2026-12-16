@@ -2,9 +2,41 @@ import { Request, Response } from "express"
 import { prisma } from "../../prisma/lib/prisma";
 import { UploadedFile } from "express-fileupload";
 import * as XLSX from 'xlsx'
+import { Prisma } from "../../generated/prisma/client";
+
+
+const handlePrismaError = (err: any): string => {
+
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+        switch (err.code) {
+
+            case "P2002":
+                return "This record already exists.";
+
+            case "P2014":
+                return "The operation cannot be completed because of a related record.";
+
+            case "P2003":
+                return "Invalid reference provided. Please check your input.";
+
+            case "P2025":
+                return "The requested record was not found.";
+
+            default:
+                return "Unable to process your request. Please try again.";
+        }
+    }
+
+    if (err instanceof Prisma.PrismaClientValidationError) {
+        return "Invalid or incomplete data provided. Please check your input.";
+
+    }
+
+    return "Something went wrong on our server. Please try again later.";
+};
 
 export const createBranch = async (req: Request, res: Response) => {
-    const { id, tenantId } = req.user!
+    const { id, tenantId, roleCode } = req.user!
     const { tenant_branchName,
         tenant_branchEmail,
         tenant_branchPhone,
@@ -21,18 +53,31 @@ export const createBranch = async (req: Request, res: Response) => {
             message: 'Not authorized login again'
         })
     }
-    // if (roleCode !== 'ADMIN') {
-    //     return res.status(401).json({
-    //         success: false,
-    //         message: 'Not authorized to perform operation'
-    //     })
-    // }
+    if (!tenant_branchName || !tenant_branchEmail || !tenant_branchPhone || !tenant_branchAddress || !tenant_branchLocality || !tenant_branchCity || tenant_branchState || !tenant_branchCountry || !tenant_branchPincode) {
+        return res.status(400).json({
+            success: false,
+            message: 'All fields are required'
+        })
+    }
+    if (roleCode !== 'ADMIN') {
+        return res.status(401).json({
+            success: false,
+            message: 'Not authorized to perform operation'
+        })
+    }
     try {
+
         const tenant = await prisma.tenant.findUnique({
             where: {
                 id: Number(tenantId)
             }
         })
+        if (!tenant) {
+            return res.status(403).json({
+                success: false,
+                message: "Tenant not exists"
+            })
+        }
         const first2Character = tenant?.tenantName!
             .trim()
             .split(/\s+/)
@@ -59,6 +104,20 @@ export const createBranch = async (req: Request, res: Response) => {
         }
         const branch_code = `B-${first2Character}${String(branchNextNumber).padStart(4, "0")}`
 
+        const isBranchExits = await prisma.branch.findUnique({
+            where : {
+                tenantId_branchCode : {
+                    tenantId : Number(tenantId),
+                    branchCode : branch_code
+                }
+            }
+        })
+        if(isBranchExits){
+            return res.status(403).json({
+                success : false,
+                message : 'Branch already exists'
+            })
+        }
         const data = await prisma.branch.create({
             data: {
                 tenantId: tenantId,
@@ -83,7 +142,7 @@ export const createBranch = async (req: Request, res: Response) => {
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${err}`
+            message: handlePrismaError(err)
         })
     }
 }
@@ -102,12 +161,19 @@ export const updatedBranch = async (req: Request, res: Response) => {
         tenant_branchState,
         tenant_branchCountry,
         tenant_branchPincode } = req.body;
+        if (!tenant_branchName || !tenant_branchEmail || !tenant_branchPhone || !tenant_branchAddress || !tenant_branchLocality || !tenant_branchCity || tenant_branchState || !tenant_branchCountry || !tenant_branchPincode) {
+        return res.status(400).json({
+            success: false,
+            message: 'All fields are required'
+        })
+    }
     if (!id || !tenantId) {
         return res.status(401).json({
             success: false,
             message: 'Not authorized login again'
         })
     }
+
     try {
         const tenant = await prisma.tenant.findUnique({
             where: {
@@ -136,7 +202,8 @@ export const updatedBranch = async (req: Request, res: Response) => {
                 country: tenant_branchCountry
             },
             where: {
-                id: Number(branchId)
+                id: Number(branchId),
+                tenantId : Number(tenantId)
             }
         })
         return res.status(201).json({
@@ -147,7 +214,7 @@ export const updatedBranch = async (req: Request, res: Response) => {
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${err}`
+            message: handlePrismaError(err)
         })
     }
 }
@@ -186,7 +253,7 @@ export const deactivateTenantBranch = async (req: Request, res: Response) => {
             data: {
                 isActive: false
             },
-            where: { id: Number(branchId) }
+            where: { id: Number(branchId), tenantId : Number(tenantId) }
         })
         return res.status(200).json({
             success: true,
@@ -287,7 +354,7 @@ export const getTenantBranchList = async (req: Request, res: Response) => {
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${err}`
+            message: handlePrismaError(err)
         })
     }
 }
@@ -343,8 +410,8 @@ export const getTenantBranchById = async (req: Request, res: Response) => {
 }
 
 
-export const createBranchWithExcel = async(req : Request , res : Response)=>{
-    const { id, tenantId } = req.user!
+export const createBranchWithExcel = async (req: Request, res: Response) => {
+    const { id, tenantId, roleCode } = req.user!
     const branchesExcelData = req.files?.file as UploadedFile | null;
     if (!id || !tenantId) {
         return res.status(401).json({
@@ -352,14 +419,20 @@ export const createBranchWithExcel = async(req : Request , res : Response)=>{
             message: 'Not authorized login again'
         })
     }
-    if(!branchesExcelData){
+    if (!branchesExcelData) {
         return res.status(400).json({
-            success : false,
-            message : 'Excel file not found'
+            success: false,
+            message: 'Excel file not found'
         })
     }
-    try{
-        const readedFile = XLSX.read(branchesExcelData.data, {type : 'buffer'})
+    // if (roleCode !== 'ADMIN') {
+    //     return res.status(401).json({
+    //         success: false,
+    //         message: 'Not authorized to perform operation'
+    //     })
+    // }
+    try {
+        const readedFile = XLSX.read(branchesExcelData.data, { type: 'buffer' })
         const sheetName = readedFile.SheetNames[0]
         const sheet = readedFile.Sheets[sheetName]
         const sheetData = XLSX.utils.sheet_to_json(sheet)
@@ -392,27 +465,27 @@ export const createBranchWithExcel = async(req : Request , res : Response)=>{
                 branchNextNumber = parseInt(numericPart, 10) + 1;
             }
         }
-        const branchesName = sheetData.map((b : any) => (b["Branch_Name"] ?? "").trim())
+        const branchesName = sheetData.map((b: any) => (b["Branch_Name"] ?? "").trim())
 
         const isBranchExits = await prisma.branch.findMany({
-            where : {
-                tenantId : Number(tenantId),
-                branchName : {
-                    in : branchesName
+            where: {
+                tenantId: Number(tenantId),
+                branchName: {
+                    in: branchesName
                 }
             }
         })
-        const existsingBranchesNames = isBranchExits.map((b : any)=> b.branchName)
-        if(isBranchExits.length > 0){
+        const existsingBranchesNames = isBranchExits.map((b: any) => b.branchName)
+        if (isBranchExits.length > 0) {
             return res.status(403).json({
-                success : true,
-                message : 'Some Branch is already exists in excel',
-                existingBranch : existsingBranchesNames
+                success: true,
+                message: 'Some Branch is already exists in excel',
+                existingBranch: existsingBranchesNames
             })
         }
 
         const data = await prisma.branch.createMany({
-            data : sheetData.map((branch : any, index : any)=>({
+            data: sheetData.map((branch: any, index: any) => ({
                 tenantId: Number(tenantId),
                 branchName: branch.Branch_Name,
                 branchCode: `B-${first2Character}${String(branchNextNumber + index).padStart(4, "0")}`,
@@ -428,13 +501,13 @@ export const createBranchWithExcel = async(req : Request , res : Response)=>{
             }))
         })
         return res.status(201).json({
-            success : true,
-            message : 'Branch Data inserted'
+            success: true,
+            message: 'Branch Data inserted'
         })
-    }catch (error) {
+    } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }

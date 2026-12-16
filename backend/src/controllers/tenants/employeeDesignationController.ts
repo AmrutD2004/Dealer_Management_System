@@ -2,7 +2,36 @@ import { Request, Response } from "express";
 import { prisma } from "../../prisma/lib/prisma";
 import { UploadedFile } from "express-fileupload";
 import * as XLSX from 'xlsx'
+import { Prisma } from "../../generated/prisma/client";
+const handlePrismaError = (err: any): string => {
 
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+        switch (err.code) {
+
+            case "P2002":
+                return "This record already exists.";
+
+            case "P2014":
+                return "The operation cannot be completed because of a related record.";
+
+            case "P2003":
+                return "Invalid reference provided. Please check your input.";
+
+            case "P2025":
+                return "The requested record was not found.";
+
+            default:
+                return "Unable to process your request. Please try again.";
+        }
+    }
+
+    if (err instanceof Prisma.PrismaClientValidationError) {
+        return "Invalid or incomplete data provided. Please check your input.";
+
+    }
+
+    return "Something went wrong on our server. Please try again later.";
+};
 export const createEmployeeDesignation = async (req: Request, res: Response) => {
     const { id, tenantId } = req.user!
     if (!id || !tenantId) {
@@ -51,7 +80,7 @@ export const createEmployeeDesignation = async (req: Request, res: Response) => 
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${err}`
+            message: handlePrismaError(err)
         })
     }
 }
@@ -97,7 +126,7 @@ export const getAllEmployeeDesignation = async (req: Request, res: Response) => 
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${err}`
+            message: handlePrismaError(err)
         })
     }
 }
@@ -137,7 +166,7 @@ export const getEmployeeDesignationDetails = async (req: Request, res: Response)
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${err}`
+            message: handlePrismaError(err)
         })
     }
 }
@@ -197,7 +226,7 @@ export const updateDesignation = async (req: Request, res: Response) => {
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${err}`
+            message: handlePrismaError(err)
         })
     }
 }
@@ -460,7 +489,7 @@ export const createEmployeeDesignationWithExcel = async (req: Request, res: Resp
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${err}`
+            message: handlePrismaError(err)
         })
     }
 

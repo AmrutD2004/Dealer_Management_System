@@ -12,13 +12,16 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
+import { useContext } from "react";
+import { AuthContext } from "@/Contexts/AuthContext";
 
 const iconButtonClass =
   "h-10 w-10 border-border bg-background text-muted-foreground shadow-sm hover:bg-muted";
 
 export default function Navbar() {
   const {setTheme, theme} = useTheme()
-
+  
+  const {userInfo} = useContext(AuthContext)
   // const trail = getCrumbTrail(pathname);
 
   // const pageTitle = trail[trail.length - 1].label;
@@ -80,7 +83,7 @@ export default function Navbar() {
             >
               <Avatar className="h-9 w-9">
                 <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">
-                  AS
+                  {userInfo?.email.slice(0, 2).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
             </DropdownMenuTrigger>

@@ -75,7 +75,7 @@ export function TenantCreateForm({ onCancel }: props) {
     const data = await getStates(countryCode)
     setStates(data?.regions)
   }
-  const fetchCities = async (stateCode : string)=>{
+  const fetchCities = async (stateCode: string) => {
     const data = await getCities(stateCode, selectedCountry)
     setCities(data?.settlements)
   }
@@ -85,7 +85,7 @@ export function TenantCreateForm({ onCancel }: props) {
   useEffect(() => {
     fetchStates(selectedCountry)
   }, [selectedCountry])
-   useEffect(() => {
+  useEffect(() => {
     fetchCities(selectedState)
   }, [selectedState])
 
@@ -436,13 +436,13 @@ export function TenantCreateForm({ onCancel }: props) {
             <Input name="locality" value={initialBranchData.locality} required placeholder="Kothrud" onChange={handleBranchChange} className="h-7 rounded-none px-2 text-xs" />
           </div>
         </div>
-
         <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
-          <FieldLabel className="text-xs font-medium">City <span className="text-red-500">*</span></FieldLabel>
+          <FieldLabel className="text-xs font-medium">Country <span className="text-red-500">*</span></FieldLabel>
           <div className="min-w-0">
-            <Input name="city" value={initialBranchData.city} required placeholder="Pune" onChange={handleBranchChange} className="h-7 rounded-none px-2 text-xs" />
+            <Input name="country" value={initialBranchData.country} required placeholder="India" onChange={handleBranchChange} className="h-7 rounded-none px-2 text-xs" />
           </div>
         </div>
+
 
         <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
           <FieldLabel className="text-xs font-medium">State <span className="text-red-500">*</span></FieldLabel>
@@ -452,28 +452,17 @@ export function TenantCreateForm({ onCancel }: props) {
         </div>
 
         <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
-          <FieldLabel className="text-xs font-medium">Country <span className="text-red-500">*</span></FieldLabel>
+          <FieldLabel className="text-xs font-medium">City <span className="text-red-500">*</span></FieldLabel>
           <div className="min-w-0">
-            {/* <Select
-                                items={countries.map((tc : any) => ({ value: String(tc.code), label: tc.name }))}
-                                value={formData.branchId || null}
-                                onValueChange={(value) => setFormData((prev) => ({ ...prev, branchId: value ?? "" }))}
-                                required
-                            >
-                                <SelectTrigger className="h-7 w-full rounded-none px-2 text-xs">
-                                    <SelectValue placeholder="Select branch" />
-                                </SelectTrigger>
-                                <SelectContent align="start" alignItemWithTrigger={false}>
-                                    {branches.map((b) => (
-                                        <SelectItem key={b.id} value={String(b.id)}>
-                                            {b.branchName}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select> */}
+            <Input name="city" value={initialBranchData.city} required placeholder="Pune" onChange={handleBranchChange} className="h-7 rounded-none px-2 text-xs" />
           </div>
         </div>
-
+        <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
+          <FieldLabel className="text-xs font-medium">Pincode <span className="text-red-500">*</span></FieldLabel>
+          <div className="min-w-0">
+            <Input name="pincode" value={initialBranchData.pincode} required placeholder="411038" onChange={handleBranchChange} className="h-7 rounded-none px-2 text-xs" />
+          </div>
+        </div>
         <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
           <FieldLabel className="text-xs font-medium">Phone <span className="text-red-500">*</span></FieldLabel>
           <div className="min-w-0">
@@ -481,12 +470,7 @@ export function TenantCreateForm({ onCancel }: props) {
           </div>
         </div>
 
-        <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
-          <FieldLabel className="text-xs font-medium">Pincode <span className="text-red-500">*</span></FieldLabel>
-          <div className="min-w-0">
-            <Input name="pincode" value={initialBranchData.pincode} required placeholder="411038" onChange={handleBranchChange} className="h-7 rounded-none px-2 text-xs" />
-          </div>
-        </div>
+
       </FormSection>
 
       {/* Initial Tenant Admin */}
@@ -540,7 +524,7 @@ export function TenantCreateForm({ onCancel }: props) {
           Cancel
         </Button>
 
-        <Button type="submit" disabled={loading} className={cn(`h-7 px-3 text-xs ${loading ? 'flex items-center justify-center gap-2 cursor-not-allowed' : 'cursor-pointer'}`)}>
+        <Button type="submit" disabled={loading} className={cn(`px-3 text-xs ${loading ? 'flex items-center justify-center gap-2 cursor-not-allowed' : 'cursor-pointer'}`)}>
           {loading ? <span className="flex items-center gap-2"><Loader2 className="h-3 w-3 animate-spin" />Creating...</span> : 'Create Tenant'}
         </Button>
       </div>
