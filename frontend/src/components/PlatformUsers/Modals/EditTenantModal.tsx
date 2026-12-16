@@ -119,9 +119,17 @@ const EditTenantModal = ({ tenant, open, onClose }: props) => {
                 }, 10)
             }
             if (!data?.success) {
+                const message = data?.message ?? 'Failed to update tenant'
+                let errorMessage = message
+                if (
+                  message.toLowerCase().includes('already exists') ||
+                  message.toLowerCase().includes('duplicate')
+                ) {
+                  errorMessage = 'Enter unique error it is already exists'
+                }
                 toast.add({
                     type: 'error',
-                    description: data?.message
+                    description: errorMessage
                 })
             }
         } catch (err) {

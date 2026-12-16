@@ -37,9 +37,10 @@ export interface ImportExcelUploadConfig {
     description?: string
     templateFileName: string
     columns: ImportUploadColumn[]
-    mapRow: (row: Record<string, string>) => { row?: Record<string, unknown>; error?: string }
+    mapRow?: (row: Record<string, string>) => { row?: Record<string, unknown>; error?: string }
     validateRows?: (rows: Record<string, string>[]) => string[]
     importFile: (file: File) => Promise<ImportUploadResult>
+    rawUpload?: boolean
 }
 
 interface ImportExcelUploadModalProps {
@@ -185,22 +186,9 @@ export function ImportExcelUploadModal({ open, setOpen, config, onImported }: Im
     const handleImport = async () => {
         if (!rows.length) return
 
-        const normalizedRows: Record<string, unknown>[] = []
-        const errors: string[] = []
-
-        rows.forEach((row, index) => {
-            const mapped = config.mapRow(row)
-            if (mapped.error || !mapped.row) {
-                errors.push(`Row ${index + 2}: ${mapped.error ?? 'Invalid row data'}`)
-                return
-            }
-            normalizedRows.push(mapped.row)
-        })
-
-        errors.push(...(config.validateRows?.(rows) ?? []))
-
-        if (errors.length) {
-            setRowErrors(errors)
+        const selectedFile = fileInputRef.current?.files?.[0]
+        if (!selectedFile) {
+            setFileErrors(['No file selected'])
             return
         }
 
@@ -209,15 +197,37 @@ export function ImportExcelUploadModal({ open, setOpen, config, onImported }: Im
         setResult(null)
 
         try {
-            const sheet = XLSX.utils.json_to_sheet(normalizedRows, {
-                header: config.columns.map((column) => column.header),
-            })
-            const workbook = XLSX.utils.book_new()
-            XLSX.utils.book_append_sheet(workbook, sheet, 'Sheet1')
-            const data = XLSX.write(workbook, { type: 'array', bookType: 'xlsx' })
-            const uploadFile = new File([data], config.templateFileName, {
-                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            })
+            let uploadFile = selectedFile
+            if (!config.rawUpload) {
+                const normalizedRows: Record<string, unknown>[] = []
+                const errors: string[] = []
+
+                rows.forEach((row, index) => {
+                    const mapped = config.mapRow?.(row)
+                    if (!mapped || mapped.error || !mapped.row) {
+                        errors.push(`Row ${index + 2}: ${mapped?.error ?? 'Invalid row data'}`)
+                        return
+                    }
+                    normalizedRows.push(mapped.row)
+                })
+
+                errors.push(...(config.validateRows?.(rows) ?? []))
+
+                if (errors.length) {
+                    setRowErrors(errors)
+                    return
+                }
+
+                const sheet = XLSX.utils.json_to_sheet(normalizedRows, {
+                    header: config.columns.map((column) => column.header),
+                })
+                const workbook = XLSX.utils.book_new()
+                XLSX.utils.book_append_sheet(workbook, sheet, 'Sheet1')
+                const data = XLSX.write(workbook, { type: 'array', bookType: 'xlsx' })
+                uploadFile = new File([data], config.templateFileName, {
+                    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                })
+            }
 
             const response = await config.importFile(uploadFile)
             setResult(response)

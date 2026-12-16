@@ -4,8 +4,8 @@ import { useContext, useState } from 'react'
 import { cn } from "@/lib/utils"
 import { TenantContext } from '@/Contexts/Tenant/TenantContext'
 import { CreateDesignationModal } from '../Modals/CreateDesignationModal'
-import { ImportExcelModal } from '../Imports/ImportExcelModal'
-import { designationImportConfig } from '../Imports/importConfigs'
+import { ImportExcelUploadModal } from '../Imports/ImportExcelUploadModal'
+import { designationImportConfig } from '../Imports/importUploadConfigs'
 
 const DesignationHeader = () => {
     const [open, setOpen] = useState(false)
@@ -29,7 +29,7 @@ const DesignationHeader = () => {
                 </div>
             </div>
             <CreateDesignationModal open={open} setOpen={setOpen} />
-            <ImportExcelModal open={importOpen} setOpen={setImportOpen} config={designationImportConfig} onImported={() => fetchDesignationList(designationSkip, designationTake)} />
+            <ImportExcelUploadModal open={importOpen} setOpen={setImportOpen} config={designationImportConfig} onImported={() => fetchDesignationList(designationSkip, designationTake)} />
         </>
     )
 }
