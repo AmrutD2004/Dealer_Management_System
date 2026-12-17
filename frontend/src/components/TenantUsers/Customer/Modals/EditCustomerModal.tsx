@@ -17,8 +17,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
+import { StateSelect } from "@/components/ui/state-select"
 import { toast } from "@/components/ui/toast"
 import type { customerListType } from "@/Types/tenantCreateType"
+import { PHONE_REGEX, EMAIL_REGEX } from "@/lib/utils"
 import { Loader2 } from "lucide-react"
 import { useState } from "react"
 import { titleOptions } from "../CustomerCreateForm"
@@ -82,13 +84,25 @@ export function EditCustomerModal({ customer, open, onClose, onUpdated }: EditCu
     }
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        const { name, value } = e.target
-        setFormData(prev => ({ ...prev, [name]: value }))
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: name.toLowerCase().includes('email') ? value.toLowerCase() : value }))
     }
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         if (!customer) return
+        if (!PHONE_REGEX.test(formData.mobileNo)) {
+            toast.add({ type: 'error', description: 'Please enter a valid 10-digit mobile number' })
+            return
+        }
+        if (formData.alternateMobileNo && !PHONE_REGEX.test(formData.alternateMobileNo)) {
+            toast.add({ type: 'error', description: 'Please enter a valid 10-digit alternate mobile number' })
+            return
+        }
+        if (formData.email && !EMAIL_REGEX.test(formData.email)) {
+            toast.add({ type: 'error', description: 'Please enter a valid email address' })
+            return
+        }
         setLoading(true)
         try {
             const data = await editCustomer(formData, customer.id)
@@ -182,19 +196,19 @@ export function EditCustomerModal({ customer, open, onClose, onUpdated }: EditCu
                                 <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
                                     <FieldLabel className="text-xs font-medium">Email</FieldLabel>
                                     <div className="min-w-0">
-                                        <Input name='email' type='email' placeholder="customer@example.com" onChange={handleChange} value={formData.email}  className="h-7 rounded-none px-2 text-xs" />
+                                        <Input name='email' type='email' placeholder="customer@example.com" pattern={EMAIL_REGEX.source} title="Enter a valid email address" autoComplete="email" autoCapitalize="none" onChange={handleChange} value={formData.email}  className="h-7 rounded-none px-2 text-xs" />
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
                                     <FieldLabel className="text-xs font-medium">Mobile No <span className="text-red-500">*</span></FieldLabel>
                                     <div className="min-w-0">
-                                        <Input name='mobileNo' placeholder="+91 00000 00000" required onChange={handleChange} value={formData.mobileNo}  className="h-7 rounded-none px-2 text-xs" />
+                                        <Input name='mobileNo' placeholder="9876543210" required type="tel" inputMode="numeric" maxLength={10} pattern={PHONE_REGEX.source} title="Enter a valid 10-digit mobile number" onChange={handleChange} value={formData.mobileNo}  className="h-7 rounded-none px-2 text-xs" />
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
                                     <FieldLabel className="text-xs font-medium">Alternate Mobile No</FieldLabel>
                                     <div className="min-w-0">
-                                        <Input name='alternateMobileNo' placeholder="+91 00000 00000" onChange={handleChange} value={formData.alternateMobileNo}  className="h-7 rounded-none px-2 text-xs" />
+                                        <Input name='alternateMobileNo' placeholder="9876543210" type="tel" inputMode="numeric" maxLength={10} pattern={PHONE_REGEX.source} title="Enter a valid 10-digit mobile number" onChange={handleChange} value={formData.alternateMobileNo}  className="h-7 rounded-none px-2 text-xs" />
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
@@ -230,7 +244,7 @@ export function EditCustomerModal({ customer, open, onClose, onUpdated }: EditCu
                                 <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
                                     <FieldLabel className="text-xs font-medium">State</FieldLabel>
                                     <div className="min-w-0">
-                                        <Input name='state' placeholder="State" onChange={handleChange} value={formData.state}  className="h-7 rounded-none px-2 text-xs" />
+                                        <StateSelect value={formData.state} country={formData.country} onChange={(name, value) => setFormData(prev => ({ ...prev, [name]: value }))} />
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">

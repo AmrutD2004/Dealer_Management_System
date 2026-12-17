@@ -24,8 +24,20 @@ import { activateStore, createStores, deactivateStore, getListOfStores, getStore
 import { createBinsInStore, getListOfBinsAccordingToStore, updateBinDetails } from "../../controllers/tenants/binMasterManagementController";
 import { addBranchPartMaster, getDetailsOfBranchPartMaster, getListOfBranchPartMaster, searchedBranchParts, updateBranchPartMaster } from "../../controllers/tenants/Parts/branchPartMasterManagementController";
 import { createMRN, getListOfMRNS, updateMRN } from "../../controllers/tenants/mrnManagementController";
+import { getListOfPermissions } from "../../controllers/platformUser/platformUserControllers";
+import { getListOfBrands } from "../../controllers/platformUser/brandMasterController";
+import { getListOfModels } from "../../controllers/platformUser/modelMasterController";
+import { getListOfVariants } from "../../controllers/platformUser/vehicleVariantController";
 
 const tenantRoute = Router();
+
+// Shared catalogs are read-only for tenant users. These aliases keep requests
+// under the tenant cookie path while platform write routes remain unchanged.
+tenantRoute.get('/global/permission/get/all', authenticate, requireTenantUser, getListOfPermissions)
+tenantRoute.get('/global/brand/get/all', authenticate, requireTenantUser, getListOfBrands)
+tenantRoute.get('/global/vehicle/model/get/all', authenticate, requireTenantUser, getListOfModels)
+tenantRoute.get('/global/vehicle/variant/get/all', authenticate, requireTenantUser, getListOfVariants)
+
 //Branch Management routes
 tenantRoute.post('/branch/create', authenticate, requireTenantUser, createBranch)
 tenantRoute.get('/branch/get/all', authenticate, requireTenantUser, getTenantBranchList)

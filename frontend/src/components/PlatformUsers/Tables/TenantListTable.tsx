@@ -167,7 +167,7 @@ const TenantListTable = () => {
                         {getVisiblePageIndices(tenantSkip, tenantTake, noOfPages).map((i) => {
                             const pageNext = i * tenantTake
                             return (
-                                <PaginationItem>
+                                <PaginationItem key={i}>
                                     <Button  onClick={() => setTenantSkip(pageNext)} variant={tenantSkip === pageNext ? 'default' : 'outline'} >{i + 1}</Button>
                                 </PaginationItem>
                             )

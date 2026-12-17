@@ -1,5 +1,5 @@
 import type { PlatformNewuserCreateType, PlatformUserEditType } from '@/Types/platformUserType'
-import { getErrorMessage } from "@/lib/utils"
+import { EMAIL_REGEX, getErrorMessage } from "@/lib/utils"
 import React, { useContext, useEffect, useState } from 'react'
 import {
   Dialog,
@@ -44,11 +44,15 @@ const EditPlatformUserModal = ({ user, open, onClose }: props) => {
     }, [user])
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }))
+        setFormData(prev => ({ ...prev, [name]: name.toLowerCase().includes('email') ? value.toLowerCase() : value }))
     }
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!EMAIL_REGEX.test(formData.email)) {
+            toast.add({ type: 'error', description: 'Please enter a valid email address' })
+            return
+        }
         setLoading(true)
         try {
             const payload = {
@@ -113,6 +117,10 @@ const EditPlatformUserModal = ({ user, open, onClose }: props) => {
                                             type='email'
                                             placeholder="name@redogroup.com"
                                             required
+                                            pattern={EMAIL_REGEX.source}
+                                            title="Enter a valid email address"
+                                            autoComplete="email"
+                                            autoCapitalize="none"
                                             onChange={handleChange}
                                             value={formData?.email}
                                             className="h-7 rounded-none px-2 text-xs"

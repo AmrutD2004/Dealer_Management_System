@@ -604,11 +604,13 @@ export const addPartsAndFitmentUsingExcel = async (req: Request, res: Response) 
             hsnIds.map(h => [String(h.hsnCode).trim(), h.id])
         );
 
-        const result = await prisma.$transaction(async (tx: any) => {
 
-            const importedData = []
+        const result = await prisma.$transaction(async (tx) => {
+
+            const importedData = [];
+
             for (const part of sheetData as any[]) {
-                // Get individual IDs from lookup Maps
+
                 const hsnId = hsnMap.get(String(part.HSN).trim());
 
                 const categoryId = categoryMap.get(
@@ -626,49 +628,78 @@ export const addPartsAndFitmentUsingExcel = async (req: Request, res: Response) 
                 const variantId = variantMap.get(
                     String(part.Variants).trim().toLowerCase()
                 );
+
+                // Validate required lookup IDs here.
+
                 const parts = await tx.partMaster.create({
-                    data:
-                    {
-                        tenantId: Number(tenantId),
+                    data: {
+                        tenant: {
+                            connect: { id: Number(tenantId) }
+                        },
+                        hsn: {
+                            connect: { id: hsnId }
+                        },
+                        category: {
+                            connect: { id: categoryId }
+                        },
                         partNo: part.Part_No,
                         partDescription: part.Part_Description,
-                        hsnId: hsnId,
-                        partCategoryId: Number(categoryId) || null,
                         sellingPrice: parseFloat(part.Selling_Price).toFixed(2),
                         landingPrice: parseFloat(part.Landing_Price).toFixed(2),
                         taxRate: Number(part.Tax_Rate),
                         unitOfMeasure: part.Unit_Of_Measure,
-                        isFastMoving: Boolean(part.Is_FastMoving) ?? false,
-                        reorderLevel:
-                            part.Reorder_Level !== undefined && part.Reorder_Level !== null
-                                ? Number(part.Reorder_Level)
-                                : null,
-                        validFrom: new Date(part.Valid_From) || null,
-                        validTo: part.Valid_To ? new Date(part.Valid_To) : null
+                        isFastMoving: ['yes', 'true', '1'].includes(
+                            String(part.Is_FastMoving).trim().toLowerCase()
+                        ),
+                        reorderLevel: part.Reorder_Level != null
+                            ? Number(part.Reorder_Level)
+                            : null,
+                        validFrom: part.Valid_From
+                            ? new Date(part.Valid_From)
+                            : undefined,
+                        validTo: part.Valid_To
+                            ? new Date(part.Valid_To)
+                            : null
                     }
                 });
-                const fitment = await tx.partFitment.createMany({
-                    data: sheetData.map((fitment: any) => ({
-                        tenantId: Number(tenantId),
-                        brandId: brandId,
-                        modelId: modelId,
-                        variantId: variantId,
-                        isOem: fitment.OEM === 'Yes' || fitment.OEM === 'YES' ? true : false,
-                        partId: parts.id,
-                        position: fitment.Position ? fitment.Position : null,
-                        quantity: fitment.Quantity ? fitment.Quantity : null,
-                        validFrom: fitment.Fitment_ValidFrom ? new Date(fitment.Fitment_ValidFrom) : undefined,
-                        validTo: fitment.Fitment_ValidTo ? new Date(fitment.Fitment_ValidTo) : null
-                    }))
+
+                const fitment = await tx.partFitment.create({
+                    data: {
+                        tenant: {
+                            connect: { id: Number(tenantId) }
+                        },
+                        brand: {
+                            connect: { id: brandId }
+                        },
+                        model: {
+                            connect: { id: modelId }
+                        },
+                        variant: {
+                            connect: { id: variantId }
+                        },
+                        part: {
+                            connect: { id: parts.id }
+                        },
+                        isOem: String(part.OEM).trim().toLowerCase() === 'yes',
+                        position: part.Position || null,
+                        quantity: part.Quantity != null
+                            ? part.Quantity
+                            : null,
+                        validFrom: part.Fitment_ValidFrom
+                            ? new Date(part.Fitment_ValidFrom)
+                            : undefined,
+                        validTo: part.Fitment_ValidTo
+                            ? new Date(part.Fitment_ValidTo)
+                            : null
+                    }
                 });
-                importedData.push(
-                    { parts, fitment }
-                )
+
+                importedData.push({ parts, fitment });
             }
 
-
-            return importedData
+            return importedData;
         });
+
         return res.status(201).json({
             success: true,
             message: 'Parts and fitments imported successfully',

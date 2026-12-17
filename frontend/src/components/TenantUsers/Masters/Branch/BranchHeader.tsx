@@ -4,8 +4,8 @@ import { useContext, useState } from 'react'
 import { cn } from "@/lib/utils"
 import { TenantContext } from '@/Contexts/Tenant/TenantContext'
 import { CreateBranchModal } from '../Modals/CreateBranchModal'
-import { ImportExcelModal } from '../Imports/ImportExcelModal'
-import { branchImportConfig } from '../Imports/importConfigs'
+import { ImportExcelUploadModal } from '../Imports/ImportExcelUploadModal'
+import { branchImportConfig } from '../Imports/importUploadConfigs'
 
 const BranchHeader = () => {
     const [open, setOpen] = useState(false)
@@ -29,7 +29,7 @@ const BranchHeader = () => {
         </div>
     </div>
     <CreateBranchModal open={open} setOpen={setOpen} />
-    <ImportExcelModal open={importOpen} setOpen={setImportOpen} config={branchImportConfig} onImported={() => fetchTenantBranchList(skip, take)} />
+    <ImportExcelUploadModal open={importOpen} setOpen={setImportOpen} config={branchImportConfig} onImported={() => fetchTenantBranchList(skip, take)} />
    </>
   )
 }

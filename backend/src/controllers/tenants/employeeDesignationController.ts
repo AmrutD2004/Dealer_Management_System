@@ -479,7 +479,7 @@ export const createEmployeeDesignationWithExcel = async (req: Request, res: Resp
                 name: designation.Designation_Name,
                 description: designation.Description,
                 isMechanic: Boolean(designation.Is_Mechanic),
-                isActive: Boolean(designation.Is_Active)
+                isActive: designation.Is_Active ?  Boolean(designation.Is_Active) : true
             }))
         })
         return res.status(201).json({

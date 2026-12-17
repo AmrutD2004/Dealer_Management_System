@@ -161,7 +161,7 @@ export const updatedBranch = async (req: Request, res: Response) => {
         tenant_branchState,
         tenant_branchCountry,
         tenant_branchPincode } = req.body;
-        if (!tenant_branchName || !tenant_branchEmail || !tenant_branchPhone || !tenant_branchAddress || !tenant_branchLocality || !tenant_branchCity || tenant_branchState || !tenant_branchCountry || !tenant_branchPincode) {
+        if (!tenant_branchName || !tenant_branchEmail || !tenant_branchPhone || !tenant_branchAddress || !tenant_branchLocality || !tenant_branchCity || !tenant_branchState || !tenant_branchCountry || !tenant_branchPincode) {
         return res.status(400).json({
             success: false,
             message: 'All fields are required'

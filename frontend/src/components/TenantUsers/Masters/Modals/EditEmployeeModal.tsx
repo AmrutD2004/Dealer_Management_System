@@ -1,5 +1,5 @@
 import { editEmployee, getDesignationListWithoutPagination, getRoleListWithoutPagination, getTenantBranchList } from "@/api/endpoints"
-import { getErrorMessage } from "@/lib/utils"
+import { getErrorMessage, PHONE_REGEX, EMAIL_REGEX } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
     Dialog,
@@ -90,8 +90,8 @@ export function EditEmployeeModal({ employee, open, onClose }: EditEmployeeModal
     }, [employee])
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const { name, value } = e.target
-        setFormData(prev => ({ ...prev, [name]: value }))
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: name.toLowerCase().includes('email') ? value.toLowerCase() : value }))
     }
 
     const handleCancel = () => {
@@ -101,8 +101,16 @@ export function EditEmployeeModal({ employee, open, onClose }: EditEmployeeModal
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
-        setLoading(true)
         if (!employee) return
+        if (!PHONE_REGEX.test(formData.mobileNo)) {
+            toast.add({ type: 'error', description: 'Please enter a valid 10-digit mobile number' })
+            return
+        }
+        if (formData.email && !EMAIL_REGEX.test(formData.email)) {
+            toast.add({ type: 'error', description: 'Please enter a valid email address' })
+            return
+        }
+        setLoading(true)
         try {
             const payload = {
                 firstName: formData.firstName,
@@ -191,13 +199,13 @@ export function EditEmployeeModal({ employee, open, onClose }: EditEmployeeModal
                                 <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
                                     <FieldLabel className="text-xs font-medium">Email <span className="text-red-500">*</span></FieldLabel>
                                     <div className="min-w-0">
-                                        <Input name='email' type='email' placeholder="e.g. john@example.com" required onChange={handleChange} value={formData.email}  className="h-7 rounded-none px-2 text-xs" />
+                                        <Input name='email' type='email' placeholder="e.g. john@example.com" required onChange={handleChange} value={formData.email} pattern={EMAIL_REGEX.source} title="Enter a valid email address" autoComplete="email" autoCapitalize="none" className="h-7 rounded-none px-2 text-xs" />
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
                                     <FieldLabel className="text-xs font-medium">Mobile No <span className="text-red-500">*</span></FieldLabel>
                                     <div className="min-w-0">
-                                        <Input name='mobileNo' placeholder="e.g. 9876543210" required onChange={handleChange} value={formData.mobileNo}  className="h-7 rounded-none px-2 text-xs" />
+                                        <Input name='mobileNo' placeholder="e.g. 9876543210" required type="tel" inputMode="numeric" maxLength={10} pattern={PHONE_REGEX.source} title="Enter a valid 10-digit mobile number" onChange={handleChange} value={formData.mobileNo}  className="h-7 rounded-none px-2 text-xs" />
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
