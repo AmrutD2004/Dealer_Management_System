@@ -1,6 +1,36 @@
 import { Request, Response } from "express";
 import { prisma } from "../../prisma/lib/prisma";
+import { Prisma } from "../../generated/prisma/client";
 
+const handlePrismaError = (err: any): string => {
+
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+        switch (err.code) {
+
+            case "P2002":
+                return "This record already exists.";
+
+            case "P2014":
+                return "The operation cannot be completed because of a related record.";
+
+            case "P2003":
+                return "Invalid reference provided. Please check your input.";
+
+            case "P2025":
+                return "The requested record was not found.";
+
+            default:
+                return "Unable to process your request. Please try again.";
+        }
+    }
+
+    if (err instanceof Prisma.PrismaClientValidationError) {
+        return "Invalid or incomplete data provided. Please check your input.";
+
+    }
+
+    return "Something went wrong on our server. Please try again later.";
+};
 export const addVariants = async (req: Request, res: Response) => {
     const { id, userType } = req.user!;
     const { modelId, variantCode, variantName, fuelType, transmisstionType, productionFrom, productionTo } = req.body;
@@ -25,13 +55,14 @@ export const addVariants = async (req: Request, res: Response) => {
     try {
         const isModelExists = await prisma.vehicleModelMaster.findUnique({
             where: {
-                id: Number(modelId)
+                id: Number(modelId),
+                isActive : true
             }
         })
         if (!isModelExists) {
             return res.status(404).json({
                 success: false,
-                message: 'Model not found'
+                message: 'Model not found or model is inactive'
             })
         }
         const isVariantExits = await prisma.vehicleVariantMaster.findUnique({
@@ -58,7 +89,7 @@ export const addVariants = async (req: Request, res: Response) => {
         }
         const data = await prisma.vehicleVariantMaster.create({
             data: {
-                variantCode: variantCode,
+                variantCode: variantCode.toUpperCase(),
                 variantName: variantName,
                 modelId: Number(modelId),
                 fuelType: fuelType,
@@ -81,7 +112,7 @@ export const addVariants = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -158,7 +189,7 @@ export const updateVariant = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -208,7 +239,7 @@ export const getVariantDetails = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -252,7 +283,7 @@ export const getListOfVariants = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -313,7 +344,7 @@ export const deactivateVariant = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -373,7 +404,7 @@ export const activateVariant = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error ${error}`
+            message: handlePrismaError(error)
         })
     }
 }

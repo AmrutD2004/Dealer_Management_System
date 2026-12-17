@@ -1,6 +1,35 @@
 import { Request, Response } from "express";
 import { prisma } from "../../prisma/lib/prisma";
+import { Prisma } from "../../generated/prisma/client";
+const handlePrismaError = (err: any): string => {
 
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+        switch (err.code) {
+
+            case "P2002":
+                return "This record already exists.";
+
+            case "P2014":
+                return "The operation cannot be completed because of a related record.";
+
+            case "P2003":
+                return "Invalid reference provided. Please check your input.";
+
+            case "P2025":
+                return "The requested record was not found.";
+
+            default:
+                return "Unable to process your request. Please try again.";
+        }
+    }
+
+    if (err instanceof Prisma.PrismaClientValidationError) {
+        return "Invalid or incomplete data provided. Please check your input.";
+
+    }
+
+    return "Something went wrong on our server. Please try again later.";
+};
 export const createRepairOrder = async (req: Request, res: Response) => {
     const { id, tenantId } = req.user!
     const {
@@ -49,7 +78,7 @@ export const createRepairOrder = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -86,12 +115,24 @@ export const updateRepairOrder = async (req: Request, res: Response) => {
     }
     try {
         const checkCodeExists = await prisma.repairOrderTypeMaster.findUnique({
-            where: { id: Number(repairOrderId), tenantId: Number(tenantId)}
+            where: { id: Number(repairOrderId), tenantId: Number(tenantId) }
         })
         if (!checkCodeExists) {
             return res.status(403).json({
                 success: false,
                 message: `Repair order not exists with code ${code}`
+            })
+        }
+        const isNameTaken = await prisma.repairOrderTypeMaster.findFirst({
+            where: {
+                name: name,
+                tenantId: Number(tenantId)
+            }
+        })
+        if (isNameTaken) {
+            return res.status(400).json({
+                success: false,
+                message: 'Provide name is already exists with another code.'
             })
         }
         const data = await prisma.repairOrderTypeMaster.update({
@@ -112,7 +153,7 @@ export const updateRepairOrder = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -152,7 +193,7 @@ export const getListOfRepairOrder = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -197,7 +238,7 @@ export const getRepairOrderDetails = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -231,7 +272,7 @@ export const deactivateRepairOrder = async (req: Request, res: Response) => {
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `server error : ${err}`
+            message: handlePrismaError(err)
         });
     }
 };
@@ -265,7 +306,7 @@ export const activateRepairOrder = async (req: Request, res: Response) => {
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${err}`
+            message: handlePrismaError(err)
         });
     }
 };

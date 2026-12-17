@@ -1,4 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios'
+import Hashids from 'hashids'
 const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
 const api = axios.create({
@@ -7,6 +8,24 @@ const api = axios.create({
 })
 
 const AUTH_ROUTES = ['/api/auth/login']
+
+const getTenantId = (): string | null => {
+    if (typeof window === 'undefined') return null
+    const tenantRoute = window.location.pathname.match(/^\/tenant\/([^/]+)/)
+    if (tenantRoute) {
+        const decoded = new Hashids(import.meta.env.VITE_HASH_SECRET, 10).decode(tenantRoute[1])[0]
+        if (typeof decoded === 'number' && decoded > 0) return String(decoded)
+    }
+    return sessionStorage.getItem('authTenantId')
+}
+
+const getAuthApiPrefix = (): string => {
+    const tenantId = getTenantId()
+    if (tenantId) return `/api/tenant/${tenantId}`
+    const userType = sessionStorage.getItem('authUserType')
+    if (userType === 'TENANT_USER') return '/api/tenant/invalid'
+    return '/api/platform'
+}
 
 const getFallbackMessage = (status?: number, code?: string): string => {
     if (code === 'ECONNABORTED' || code === 'ETIMEDOUT') {
@@ -25,7 +44,7 @@ const getFallbackMessage = (status?: number, code?: string): string => {
         default:
             return status >= 500
                 ? 'Something went wrong on our end. Please try again.'
-                : 'Something went wrong. Please try again.'
+                : 'Internal server error occur, please try again after sometime.'
     }
 }
 
@@ -42,6 +61,30 @@ const clearSession = () => {
         // Storage can be unavailable (private mode / SSR); nothing to clear.
     }
 }
+
+api.interceptors.request.use((config) => {
+    const isReadOnlyGlobalCatalogRequest =
+        config.method?.toLowerCase() === 'get' &&
+        /^\/api\/platform\/(permission|brand)\/get\/all(?:\?|$)|^\/api\/platform\/vehicle\/(model|variant)\/get\/all(?:\?|$)/.test(config.url ?? '')
+    if (isReadOnlyGlobalCatalogRequest) {
+        const tenantId = getTenantId()
+        if (tenantId) {
+            config.url = config.url!.replace('/api/platform/', `/api/tenant/${tenantId}/global/`)
+            return config
+        }
+    }
+
+    if (
+        config.url?.startsWith('/api/tenant/') &&
+        !/^\/api\/tenant\/\d+\//.test(config.url)
+    ) {
+        const tenantId = getTenantId()
+        if (tenantId) {
+            config.url = `/api/tenant/${tenantId}/${config.url.slice('/api/tenant/'.length)}`
+        }
+    }
+    return config
+})
 
 const redirectToLogin = () => {
     if (typeof window === 'undefined') return
@@ -90,16 +133,25 @@ api.interceptors.response.use(
 
 export const unifiedLogin = async (payload: object) => {
     const response = await api.post(`/api/auth/login`, payload)
-    return await response.data;
+    const data = response.data
+    sessionStorage.setItem('authUserType', data.userType)
+    if (data.userType === 'TENANT_USER' && data.tenantId) {
+        sessionStorage.setItem('authTenantId', String(data.tenantId))
+    } else {
+        sessionStorage.removeItem('authTenantId')
+    }
+    return data;
 }
 
 export const isAuthenticatedUser = async () => {
-    const response = await api.get(`/api/auth/me`)
+    const response = await api.get(`${getAuthApiPrefix()}/auth/me`)
     return await response.data
 }
 
 export const logout = async () => {
-    const response = await api.post(`/api/logout`)
+    const response = await api.post(`${getAuthApiPrefix()}/logout`)
+    sessionStorage.removeItem('authUserType')
+    sessionStorage.removeItem('authTenantId')
     return await response.data
 }
 

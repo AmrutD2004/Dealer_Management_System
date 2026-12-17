@@ -3,20 +3,20 @@ import { prisma } from "../../prisma/lib/prisma";
 import bcrypt from 'bcrypt'
 
 export const addPlatformUsers = async (req: Request, res: Response) => {
-    // const { id, role, userType } = req.user!;
+    const { id, role, userType } = req.user!;
     const { email, passwordHash, userRole } = req.body;
-    // if (!id && !role && !userType) {
-    //     return res.status(401).json({
-    //         success: false,
-    //         message: 'Not Authorized'
-    //     })
-    // }
-    // if (role !== 'SUPER_ADMIN' && userType !== 'PLATFORM_USER') {
-    //     return res.status(401).json({
-    //         success: false,
-    //         message: 'Not authorized to perform operation'
-    //     })
-    // }
+    if (!id && !role && !userType) {
+        return res.status(401).json({
+            success: false,
+            message: 'Not Authorized'
+        })
+    }
+    if (role !== 'SUPER_ADMIN' || userType !== 'PLATFORM_USER') {
+        return res.status(401).json({
+            success: false,
+            message: 'Not authorized to perform operation'
+        })
+    }
     if (!email || !passwordHash) {
         return res.status(400).json({
             success: false,
@@ -35,7 +35,7 @@ export const addPlatformUsers = async (req: Request, res: Response) => {
             }
         })
         }
-        const isUserExist = await prisma.platformUser.findFirst({
+        const isUserExist = await prisma.platformUser.findUnique({
             where: { email: email }
         })
         if (isUserExist) {
@@ -265,7 +265,8 @@ export const getListOfPlatformUsers = async (req: Request, res: Response) => {
             take: Number(take),
             orderBy: {
                 createdAt: 'desc'
-            }
+            },
+            
         })
         return res.status(200).json({
             success: true,
@@ -299,6 +300,14 @@ export const getPlatformUserById = async (req: Request, res: Response) => {
     try {
         const getPlatformUserDetails = await prisma.platformUser.findUnique({
             where: { id: Number(userId) },
+            select : {
+                email  :true,
+                role : true,
+                isActive : true,
+                createdAt : true,
+                updatedAt : true,
+                createdTenants : true
+            }
         })
         return res.status(200).json({
             success: true,

@@ -93,3 +93,11 @@ export const requireTenantUser = (req: Request, res: Response, next: NextFunctio
     next()
 }
 
+export const requireMatchingTenantPath = (req: Request, res: Response, next: NextFunction) => {
+    const pathTenantId = Number(req.params.tenantId)
+    if (!Number.isInteger(pathTenantId) || pathTenantId !== req.user?.tenantId) {
+        return res.status(403).json({ success: false, message: 'Tenant path does not match authenticated tenant' })
+    }
+    next()
+}
+

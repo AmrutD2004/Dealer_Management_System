@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import { prisma } from '../../prisma/lib/prisma';
-import { generateToken, setAuthCookies } from '../../helpers/generateToken';
+import { authCookieOptions, generateToken, setAuthCookies } from '../../helpers/generateToken';
 
 
 export const login = async (req: Request, res: Response) => {
@@ -11,7 +11,7 @@ export const login = async (req: Request, res: Response) => {
     if (!email || !password) {
         return res.status(400).json({
             success: false,
-            message: 'Email and password are required'
+            message: 'Email or password are required'
         });
     }
 
@@ -22,9 +22,9 @@ export const login = async (req: Request, res: Response) => {
         // ==========================================
 
         const platformUser = await prisma.platformUser.findFirst({
-            where : {email : email}
+            where : {email : email},
         })
-        
+        const platformEmailExists = platformUser?.email
 
         if (platformUser) {
             if(!platformUser?.isActive){
@@ -47,7 +47,7 @@ export const login = async (req: Request, res: Response) => {
                     userType: 'PLATFORM_USER'
                 });
 
-                setAuthCookies(res, token);
+                setAuthCookies(res, token, '/api/platform/');
 
                 return res.status(200).json({
                     success: true,
@@ -70,7 +70,7 @@ export const login = async (req: Request, res: Response) => {
                 role: true
             }
         });
-
+        const tenantEmailExists = tenantUser?.email
         if (tenantUser) {
 
             if(!tenantUser?.isActive){
@@ -105,7 +105,7 @@ export const login = async (req: Request, res: Response) => {
                     userType: 'TENANT_USER'
                 });
 
-                setAuthCookies(res, token);
+                setAuthCookies(res, token, `/api/tenant/${tenantUser.tenantId}/`);
 
                 return res.status(200).json({
                     success: true,
@@ -122,18 +122,15 @@ export const login = async (req: Request, res: Response) => {
         // 3. INVALID CREDENTIALS
         // ==========================================
 
-        return res.status(401).json({
+        return res.status(!platformEmailExists && !tenantEmailExists ?400 : 401).json({
             success: false,
-            message: 'Invalid email or password'
+            message: !platformEmailExists && !tenantEmailExists ? `Invalid email` : `Invalid Password`
         });
 
     } catch (error) {
-
-        console.error('Login error:', error);
-
         return res.status(500).json({
             success: false,
-            message: 'Internal server error'
+            message: 'Internal server error occur, please try again after sometime.'
         });
     }
 };
@@ -188,12 +185,10 @@ export const isAuthenticated = async (req: Request, res: Response) => {
 
 export const logout = async (req: Request, res: Response) => {
     try {
-        res.clearCookie('token', {
-            httpOnly: true,
-            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-            secure: process.env.NODE_ENV === 'production' ? true : false,
-            path: '/'
-        })
+        const path = req.user?.userType === 'TENANT_USER'
+            ? `/api/tenant/${req.user.tenantId}/`
+            : '/api/platform/'
+        res.clearCookie('token', authCookieOptions(path))
         return res.status(200).json({
             success: true,
             message: 'Logout successfull'
@@ -202,7 +197,7 @@ export const logout = async (req: Request, res: Response) => {
         console.log(err)
         return res.status(500).json({
             success: false,
-            message: 'Something went wrong'
+            message: `Something went wrong ${err}`
         })
     }
 }

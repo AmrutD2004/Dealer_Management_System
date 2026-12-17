@@ -4,6 +4,35 @@ import { UploadedFile } from "express-fileupload";
 import * as XLSX from 'xlsx'
 import { Prisma } from "../../generated/prisma/client";
 
+const handlePrismaError = (err: any): string => {
+
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+        switch (err.code) {
+
+            case "P2002":
+                return "This record already exists.";
+
+            case "P2014":
+                return "The operation cannot be completed because of a related record.";
+
+            case "P2003":
+                return "Invalid reference provided. Please check your input.";
+
+            case "P2025":
+                return "The requested record was not found.";
+
+            default:
+                return "Unable to process your request. Please try again.";
+        }
+    }
+
+    if (err instanceof Prisma.PrismaClientValidationError) {
+        return "Invalid or incomplete data provided. Please check your input.";
+
+    }
+
+    return "Something went wrong on our server. Please try again later.";
+};
 export const createLabours = async (req: Request, res: Response) => {
     const { id, tenantId } = req.user!;
     const {
@@ -43,6 +72,18 @@ export const createLabours = async (req: Request, res: Response) => {
                 message: `Labour already exists with code ${labourCode}`
             })
         }
+        const isNameTaken = await prisma.labourMaster.findFirst({
+            where : {
+                tenantId : Number(tenantId),
+                labourName : labourName
+            }
+        })
+        if(isNameTaken){
+            return res.status(400).json({
+                success : false,
+                message : 'Provided name is already taken by another labour. try another labour name.'
+            })
+        }
         const data = await prisma.labourMaster.create({
             data: {
                 tenant: {
@@ -65,7 +106,7 @@ export const createLabours = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -115,6 +156,19 @@ export const updateLabours = async (req: Request, res: Response) => {
                 message: `Labour not exists`
             })
         }
+        const isNameTaken = await prisma.labourMaster.findFirst({
+            where : {
+                tenantId : Number(tenantId),
+                labourName : labourName,
+                NOT : {id : Number(labourId)}
+            }
+        })
+        if(isNameTaken){
+            return res.status(400).json({
+                success : false,
+                message : 'Provided name is already taken by another labour. try another labour name.'
+            })
+        }
         const data = await prisma.labourMaster.update({
             data: {
                 labourCode: labourCode,
@@ -135,7 +189,7 @@ export const updateLabours = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -196,7 +250,7 @@ export const getListOfLabours = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -237,7 +291,7 @@ export const getLaboursDetails = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -286,7 +340,7 @@ export const deactivateLabours = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -335,7 +389,7 @@ export const activateLabours = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }
@@ -393,7 +447,7 @@ export const createLabourWithExcel = async (req: Request, res: Response) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${error}`
+            message: handlePrismaError(error)
         })
     }
 }

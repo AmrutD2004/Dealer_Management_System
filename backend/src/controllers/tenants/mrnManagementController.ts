@@ -8,7 +8,7 @@ export const createMRN = async (req: Request, res: Response) => {
     const { id, tenantId, branchId } = req.user!;
     const {
         storeId, mrnDate, mrnType, purchaseType, partyType,
-        partyCode, partyName, dcNo, dcDate, invoiceNo, invoiceDate, parts
+        partyCode, partyName, dcNo, dcDate, invoiceNo, invoiceDate, parts, isReceived
     } = req.body;
 
     if (!id || !tenantId || !branchId) {
@@ -111,7 +111,7 @@ export const createMRN = async (req: Request, res: Response) => {
                 taxAmount: tax,
                 lineTotal: lineTotal,
                 reason: d.reason || null,
-                isReceived: Number(d.receivedQty || 0) > 0
+                isReceived: isReceived ? isReceived : Number(d.receivedQty || 0) > 0
             };
         });
 
@@ -146,6 +146,21 @@ export const createMRN = async (req: Request, res: Response) => {
                     mrnDetails: true
                 }
             });
+
+            for(const details of mrnDetails){
+                if(details.isReceived || Number(details.receivedQty) > 0){
+                    await tx.branchPartMaster.update({
+                        where : {
+                            id : Number(details.branchPartId)
+                        },
+                        data : {
+                            stockInHand : {
+                                increment : Number(details.receivedQty)
+                            }
+                        }
+                    });
+                }
+            }
             return mrn;
         });
 
@@ -300,9 +315,9 @@ export const getListOfMRNS = async (req: Request, res: Response) => {
         })
 
         return res.status(200).json({
-            success : true,
-            data : listOfMrns,
-            count : totalMrn
+            success: true,
+            data: listOfMrns,
+            count: totalMrn
         })
     } catch (err: any) {
         return res.status(500).json({
@@ -319,8 +334,8 @@ export const updateMRN = async (req: Request, res: Response) => {
     const { mrnId } = req.params;
     const {
         storeId, purchaseType, partyType,
-        partyCode, partyName, dcNo, dcDate, invoiceNo, invoiceDate, parts
-    } = req.body; 
+        partyCode, partyName, dcNo, dcDate, invoiceNo, invoiceDate, parts, isReceived
+    } = req.body;
 
     if (!id || !tenantId || !branchId) {
         return res.status(401).json({ success: false, message: 'Not authorized login again' });
@@ -341,9 +356,10 @@ export const updateMRN = async (req: Request, res: Response) => {
         });
         if (!isStoreExists) return res.status(403).json({ success: false, message: 'Store not exists in branch' });
 
+        // Note: We need the existing mrnDetails to compare old vs new quantities
         const ismrnExists = await prisma.mRNMaster.findUnique({
             where: { id: Number(mrnId), tenantId: Number(tenantId), branchId: Number(branchId) },
-            include: { mrnDetails: true }
+            include: { mrnDetails: true } // Crucial for stock comparison
         });
         if (!ismrnExists) return res.status(403).json({ success: false, message: 'MRN not exists' });
 
@@ -389,7 +405,7 @@ export const updateMRN = async (req: Request, res: Response) => {
             newTotalMRNVal = newTotalMRNVal.plus(lineTotal);
 
             return {
-                id: d.id ? Number(d.id) : null, // Important for upsert
+                id: d.id ? Number(d.id) : null, 
                 tenantId: Number(tenantId),
                 branchId: Number(branchId),
                 mrnId: Number(mrnId),
@@ -406,13 +422,14 @@ export const updateMRN = async (req: Request, res: Response) => {
                 taxAmount: tax,
                 lineTotal: lineTotal,
                 reason: d.reason || null,
-                isReceived: Number(d.receivedQty || 0) > 0
+                // Handle the boolean properly
+                isReceived: d.isReceived !== undefined ? d.isReceived : (isReceived || Number(d.receivedQty || 0) > 0)
             };
         });
 
         // --- 4. Execute Transaction ---
         const result = await prisma.$transaction(async (tx) => {
-            
+
             // A. Update Master Header
             const mrnUpdate = await tx.mRNMaster.update({
                 where: { id: Number(mrnId) },
@@ -422,9 +439,9 @@ export const updateMRN = async (req: Request, res: Response) => {
                     partyName: partyName || null,
                     partyType: partyType || null,
                     dcNo: dcNo || null,
-                    dcDate: dcDate ? new Date(dcDate) : null, // FIX 2
+                    dcDate: dcDate ? new Date(dcDate) : null, 
                     invoiceNo: invoiceNo || null,
-                    invoiceDate: invoiceDate ? new Date(invoiceDate) : null, // FIX 2
+                    invoiceDate: invoiceDate ? new Date(invoiceDate) : null, 
                     totalDiscountValue: newTotalDiscount,
                     totalInvoiceValue: newTotalInvoiceVal,
                     totalMRNValue: newTotalMRNVal,
@@ -432,8 +449,18 @@ export const updateMRN = async (req: Request, res: Response) => {
                     updatedById: Number(id)
                 }
             });
+
+            // B. Update/Create MRN Details & Adjust Stock
             for (const part of mappedParts) {
+                let oldReceivedQty = 0;
+
                 if (part.id) {
+                    // Find the existing detail to get old received qty
+                    const existingDetail = ismrnExists.mrnDetails.find(d => d.id === part.id);
+                    if (existingDetail) {
+                        oldReceivedQty = Number(existingDetail.receivedQty);
+                    }
+
                     // Update existing row
                     const { id: detailId, ...updateData } = part;
                     await tx.mRNDetail.update({
@@ -447,12 +474,28 @@ export const updateMRN = async (req: Request, res: Response) => {
                         data: createData
                     });
                 }
+
+                // --- STOCK UPDATE LOGIC ---
+                const newReceivedQty = part.isReceived ? Number(part.receivedQty) : 0;
+                
+                // Calculate difference. E.g. Old 10, New 17 = +7. Old 10, New 5 = -5.
+                const stockDifference = newReceivedQty - oldReceivedQty;
+
+                if (stockDifference !== 0) {
+                    await tx.branchPartMaster.update({
+                        where: { id: part.branchPartId },
+                        data: {
+                            stockInHand: {
+                                increment: stockDifference // Works for both positive and negative updates
+                            }
+                        }
+                    });
+                }
             }
 
             return mrnUpdate;
         });
 
-        // FIX 3: Return Response
         return res.status(200).json({
             success: true,
             message: `MRN ${result.mrnNo} updated successfully`

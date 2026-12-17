@@ -1,7 +1,36 @@
 import { Request, Response } from "express";
 import { prisma } from "../../prisma/lib/prisma";
+import { Prisma } from "../../generated/prisma/client";
 
+const handlePrismaError = (err: any): string => {
 
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+        switch (err.code) {
+
+            case "P2002":
+                return "This record already exists.";
+
+            case "P2014":
+                return "The operation cannot be completed because of a related record.";
+
+            case "P2003":
+                return "Invalid reference provided. Please check your input.";
+
+            case "P2025":
+                return "The requested record was not found.";
+
+            default:
+                return "Unable to process your request. Please try again.";
+        }
+    }
+
+    if (err instanceof Prisma.PrismaClientValidationError) {
+        return "Invalid or incomplete data provided. Please check your input.";
+
+    }
+
+    return "Something went wrong on our server. Please try again later.";
+};
 //Role Management
 export const createRole = async (req: Request, res: Response) => {
     const { id, tenantId } = req.user!
@@ -19,11 +48,12 @@ export const createRole = async (req: Request, res: Response) => {
         })
     }
     try {
-        const isRoleExists = await prisma.role.findFirst({
+        const isRoleExists = await prisma.role.findUnique({
             where: {
-                roleCode: roleCode,
-                roleName: roleName,
-                tenantId : Number(tenantId)
+                tenantId_roleCode: {
+                    roleCode: roleCode,
+                    tenantId: Number(tenantId)
+                }
             }
         })
         if (isRoleExists) {
@@ -49,7 +79,7 @@ export const createRole = async (req: Request, res: Response) => {
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${err}`
+            message: handlePrismaError(err)
         })
     }
 }
@@ -96,7 +126,7 @@ export const getAllTenantRole = async (req: Request, res: Response) => {
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${err}`
+            message: handlePrismaError(err)
         })
     }
 }
@@ -129,14 +159,14 @@ export const getRoleDetails = async (req: Request, res: Response) => {
                 message: 'role not exists'
             })
         }
-        return res.status(302).json({
+        return res.status(200).json({
             success: true,
             data: isRoleExists
         })
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${err}`
+            message: handlePrismaError(err)
         })
     }
 }
@@ -194,7 +224,7 @@ export const updateRole = async (req: Request, res: Response) => {
     } catch (err) {
         return res.status(500).json({
             success: false,
-            message: `Server error : ${err}`
+            message: handlePrismaError(err)
         })
     }
 }
@@ -408,7 +438,7 @@ export const assigningPermissionToRole = async (
         const result = await prisma.rolePermissionMapping.createMany({
             data: newPermissionIds.map((permissionId) => ({
                 roleId: Number(parsedRoleId),
-                permissionId : Number(permissionId)
+                permissionId: Number(permissionId)
             })),
         });
 

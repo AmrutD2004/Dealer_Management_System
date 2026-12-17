@@ -111,8 +111,8 @@ const EmployeeListTable = () => {
   }
 
   return (
-    <div className="w-full">
-      <Table className="mt-5 w-full">
+    <div className="w-full scrollbarHide">
+      <Table className="mt-5 w-full scrollbarHide">
         <TableCaption>A list of employees.</TableCaption>
         <TableHeader>
           <TableRow className="w-full">

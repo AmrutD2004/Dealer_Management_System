@@ -63,7 +63,7 @@ export function CreateJobCardAllocationModal({ open, setOpen, onCreated }: Creat
                 }
                 if (employeeData?.success) {
                     setMechanics((employeeData?.data ?? []).filter(
-                        (employee: employeeListType) => employee.isActive && employee.role?.roleCode === "MECHANIC"
+                        (employee: employeeListType) => employee.isActive && employee.role?.roleCode === "MECHANIC" && employee.designation?.isMechanic
                     ))
                 }
                 if (allocationData?.success) {

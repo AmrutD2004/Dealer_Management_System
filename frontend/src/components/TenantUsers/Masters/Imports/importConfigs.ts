@@ -84,10 +84,10 @@ export const designationImportConfig: ImportExcelConfig = {
     templateFileName: 'designation-import-template.xlsx',
     description: 'Upload an Excel file to add designation records in bulk. Each row is created using the existing designation API.',
     columns: [
-        { key: 'code', label: 'Designation Code', required: true, aliases: ['code', 'designationcode'], example: 'SRV001' },
-        { key: 'name', label: 'Designation Name', required: true, aliases: ['name', 'designationname'], example: 'Senior Technician' },
+        { key: 'code', label: 'Designation_Code', required: true, aliases: ['code', 'designationcode'], example: 'SRV001' },
+        { key: 'name', label: 'Designation_Name', required: true, aliases: ['name', 'designationname'], example: 'Senior Technician' },
         { key: 'description', label: 'Description', required: true, aliases: ['designationdescription'], example: 'Role responsibilities' },
-        { key: 'isMechanic', label: 'Is Mechanic', aliases: ['ismechanic', 'mechanic'], example: 'No' },
+        { key: 'isMechanic', label: 'Is_Mechanic', aliases: ['ismechanic', 'mechanic'], example: 'No' },
     ],
     mapRow: (row) => {
         const code = row.code.trim()

@@ -139,7 +139,7 @@ export function CreateVariantModal({ onCreated }: CreateVariantModalProps) {
             <Button onClick={() => setOpen(true)} className={cn('flex items-center gap-2 shadow')}>
                 <Plus /> Create Variant
             </Button>
-            <DialogContent showCloseButton={false} className="max-w-sm lg:max-w-3xl w-full md:max-w-xl max-h-[90vh] overflow-y-auto scrollbarHide">
+            <DialogContent showCloseButton={false} className="max-w-sm lg:max-w-4xl w-full md:max-w-xl max-h-[90vh] overflow-y-auto scrollbarHide">
                 <DialogHeader>
                     <div className="flex items-center gap-3">
                         <Layers className="h-8 w-8 text-primary" />
@@ -170,7 +170,7 @@ export function CreateVariantModal({ onCreated }: CreateVariantModalProps) {
                                                 <SelectValue placeholder="Select model" />
                                             </SelectTrigger>
                                             <SelectContent align="start" alignItemWithTrigger={false}>
-                                                {models.map((model) => (
+                                                {models.filter((f)=> f.isActive).map((model) => (
                                                     <SelectItem key={model.id} value={String(model.id)}>
                                                         {getBrandName(model.brandId)} {model.modelName} - {model.modelCode}
                                                     </SelectItem>

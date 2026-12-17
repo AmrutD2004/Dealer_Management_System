@@ -39,6 +39,7 @@ export const emptyMrnPart: mrnPartFormType = {
     taxRate: "0",
     taxAmount: "0",
     reason: "",
+    isRecevied : false
 }
 
 const toDateInputValue = (date: Date) => {
@@ -87,6 +88,7 @@ export const mrnFormFromRecord = (mrn: mrnListType): mrnFormType => ({
             binId: String(detail.binId ?? branchPart?.binId ?? ""),
             invoiceQty: detail.invoiceQty != null ? String(detail.invoiceQty) : "0",
             receivedQty: detail.receivedQty != null ? String(detail.receivedQty) : "0",
+            isRecevied : detail.isReceived,
             shortQty: detail.shortQty != null ? String(detail.shortQty) : "0",
             damageQty: detail.damageQty != null ? String(detail.damageQty) : "0",
             excessQty: detail.excessQty != null ? String(detail.excessQty) : "0",

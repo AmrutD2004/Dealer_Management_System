@@ -68,7 +68,7 @@ export function Login() {
             if (!data?.success) {
                 toast.add({
                     type: 'error',
-                    description: data?.message
+                    description: data?.message || 'Internal server error occur, please try again after sometime.'
                 })
                 setFormData({
                     email: '',
@@ -104,7 +104,6 @@ export function Login() {
                     </CardDescription>
                     <CardAction className="flex items-center">
                         <Button variant={'ghost'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun /> : <Moon />}</Button>
-                        <Button variant="link" onClick={() => navigate('/signup')}>Sign Up</Button>
                     </CardAction>
                 </CardHeader>
                 <CardContent>

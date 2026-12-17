@@ -5,6 +5,7 @@ import { createTenant, getTenantList, getTenantById, editTenant, suspendTenant, 
 import { activateBrand, addBrand, addBrandsModelsVarinatsWithExcels, deactivateBrand, getBrandDetails, getListOfBrands, updateBrand } from "../../controllers/platformUser/brandMasterController";
 import { activateModel, addModel, deactivateModel, getListOfModels, getModelDetails, updateModel } from "../../controllers/platformUser/modelMasterController";
 import { activateVariant, addVariants, deactivateVariant, getListOfVariants, getVariantDetails, updateVariant } from "../../controllers/platformUser/vehicleVariantController";
+import { addPlatformsPermissionsWithExcels } from "../../controllers/platformUser/bulkPlatformPermissionUpload";
 
 const platformUserRoute = Router()
 
@@ -33,6 +34,7 @@ platformUserRoute.patch('/platform/permission/:permissionId/deactivate', authent
 platformUserRoute.patch('/platform/permission/:permissionId/activate', authenticate, requirePlatformUser, activatePermission)
 platformUserRoute.get('/platform/permission/get/all', authenticate, getListOfPermissions)
 platformUserRoute.get('/platform/permission/get/:permissionId', authenticate, requirePlatformUser, getPermissonDetails)
+platformUserRoute.post('/platform/permission/file/upload', authenticate, requirePlatformUser, addPlatformsPermissionsWithExcels)
 
 //Brand Master management
 

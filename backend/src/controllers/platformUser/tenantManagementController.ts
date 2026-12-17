@@ -1,11 +1,12 @@
 import { Request, Response } from "express"
 import { prisma } from "../../prisma/lib/prisma";
 import bcrypt from 'bcrypt'
+import { Prisma } from "../../generated/prisma/client";
 
 export const createTenant = async (req: Request, res: Response) => {
     const { id, role, userType } = req.user!;
-    if (role !== 'SUPER_ADMIN' && userType !== 'PLATFORM_USER') {
-        return res.status(401).json({
+    if (role !== 'SUPER_ADMIN' || userType !== 'PLATFORM_USER') {
+        return res.status(403).json({
             success: false,
             message: 'Not authoried to perform operation'
         })
@@ -63,7 +64,7 @@ export const createTenant = async (req: Request, res: Response) => {
             missingFields,
         });
     }
-    const isTenantExists = await prisma.tenant.findFirst({
+    const isTenantExists = await prisma.tenant.findUnique({
         where: { email: tenant_email }
     })
     if (isTenantExists) {
@@ -71,18 +72,6 @@ export const createTenant = async (req: Request, res: Response) => {
             success: false,
             message: 'Tenant already exists with these email'
         })
-    }
-    const isUserExists = await prisma.users.findFirst({
-        where: {
-            email: email
-        }
-    });
-
-    if (isUserExists) {
-        return res.status(409).json({
-            success: false,
-            message: "User already exists with this email"
-        });
     }
     try {
         const lastTenant = await prisma.tenant.findFirst({
@@ -208,28 +197,24 @@ export const createTenant = async (req: Request, res: Response) => {
             // --------------------------------
             // 5. CREATE FIRST TENANT ADMIN USER
             // --------------------------------
-            const lastUser = await tx.users.findFirst({
+            const employeeCode = `EMP-0001`;
+            const hashedPassword = await bcrypt.hash(passwordHash, 10)
+            const isUserExists = await prisma.users.findUnique({
                 where: {
-                    tenantId: tenant.id
-                },
-                orderBy: {
-                    id: "desc"
+                    tenantId_email: {
+                        tenantId: tenant.id,
+                        email: email
+                    },
+                    branchId : branch.id
                 }
             });
 
-            let employeeNextNumber = 1;
-
-            if (lastUser) {
-                const codePart = lastUser.employeeCode.split("-")[1];
-
-                if (codePart) {
-                    const numericPart = codePart.slice(-4);
-                    employeeNextNumber = parseInt(numericPart, 10) + 1;
-                }
+            if (isUserExists) {
+                return res.status(409).json({
+                    success: false,
+                    message: "User already exists with this email"
+                });
             }
-
-            const employeeCode = `EMP-${String(employeeNextNumber).padStart(4, "0")}`;
-            const hashedPassword = await bcrypt.hash(passwordHash, 10)
             const user = await tx.users.create({
                 data: {
                     tenantId: tenant.id,
@@ -259,26 +244,23 @@ export const createTenant = async (req: Request, res: Response) => {
                 user
             };
         });
+
         return res.status(201).json({
             success: true,
             message: "Tenant created successfully",
-            data: {
-                tenantId: result.tenant.id,
-                tenantCode: result.tenant.tenantCode,
-
-                branchId: result.branch.id,
-                branchCode: result.branch.branchCode,
-                adminUserId: result.user.id,
-
-                roleId: result.adminRole.id,
-
-                designationId: result.tenantAdminDesignation.id
-            }
         });
     } catch (error) {
+        if(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002"){
+            const fields = error.meta?.target as string[] | undefined
+            return res.status(409).json({
+            success: false,
+            message: `A record with this ${fields ? fields.join(', ') : 'value'} already exists.`
+        })
+    }
+        console.log(error)
         return res.status(500).json({
             success: false,
-            message: `Server error ${error}`
+            message: `Tenant creation failed`
         })
     }
 }
